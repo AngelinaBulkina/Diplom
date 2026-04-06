@@ -1,0 +1,489 @@
+﻿@model PetShop.Models.Order
+
+@{
+    ViewData["Title"] = "Детали заказа";
+    bool isAdmin = Context.Session.GetString("IsAdmin") == "true";
+}
+
+<div class="details-page">
+    <div class="container">
+        <div class="details-header">
+            <a asp-action="Index" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Назад к списку заказов
+            </a>
+            <h1 class="details-title">Детали заказа #@Model.OrderID</h1>
+        </div>
+
+        <div class="details-content">
+            <div class="order-overview">
+                <div class="overview-card">
+                    <div class="overview-header">
+                        <h2><i class="bi bi-info-circle"></i> Информация о заказе</h2>
+                    </div>
+                    <div class="overview-body">
+                        <div class="overview-grid">
+                            <div class="overview-section">
+                                <h3>Основная информация</h3>
+                                <div class="info-item">
+                                    <span class="info-label">Номер заказа:</span>
+                                    <span class="info-value">#@Model.OrderID</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Дата заказа:</span>
+                                    <span class="info-value">@Model.OrderDate.ToString("dd.MM.yyyy HH:mm")</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Статус:</span>
+                                    <span class="status-badge @GetStatusClass(Model.Status)">@Model.Status</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Общая сумма:</span>
+                                    <span class="info-value total">@Model.TotalAmount.ToString() BYN</span>
+                                </div>
+                            </div>
+                            <div class="overview-section">
+                                <h3>@(isAdmin ? "Информация о клиенте" : "Информация о доставке")</h3>
+                                @if (isAdmin)
+                                {
+                                    <div class="info-item">
+                                        <span class="info-label">Клиент:</span>
+                                        <span class="info-value">@Model.User.FullName</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Email:</span>
+                                        <span class="info-value">@Model.User.Email</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-label">Телефон:</span>
+                                        <span class="info-value">@Model.User.Phone</span>
+                                    </div>
+                                }
+                                <div class="info-item full-width">
+                                    <span class="info-label">Адрес доставки:</span>
+                                    <div class="address-box">
+                                        <i class="bi bi-geo-alt"></i>
+                                        <span>@Model.ShippingAddress</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="order-items">
+                <div class="items-card">
+                    <div class="items-header">
+                        <h2><i class="bi bi-list-check"></i> Состав заказа</h2>
+                    </div>
+                    <div class="items-body">
+                        <div class="items-table">
+                            <div class="table-header">
+                                <div class="table-col product">Товар</div>
+                                <div class="table-col price">Цена</div>
+                                <div class="table-col quantity">Количество</div>
+                                <div class="table-col total">Сумма</div>
+                            </div>
+                            <div class="table-body">
+                                @foreach (var item in Model.OrderItems)
+                                {
+                                    <div class="table-row">
+                                        <div class="table-col product">
+                                            <strong>@item.Product.Name</strong>
+                                        </div>
+                                        <div class="table-col price">
+                                            @item.Price.ToString() BYN
+                                        </div>
+                                        <div class="table-col quantity">
+                                            @item.Quantity
+                                        </div>
+                                        <div class="table-col total">
+                                            <strong>@((item.Price * item.Quantity).ToString()) BYN</strong>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="table-footer">
+                                <div class="table-col product"></div>
+                                <div class="table-col price"></div>
+                                <div class="table-col quantity"><strong>Итого:</strong></div>
+                                <div class="table-col total"><strong class="grand-total">@Model.TotalAmount.ToString() BYN</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="details-actions">
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i>
+                    Назад к списку заказов
+                </a>
+                @if (isAdmin)
+                {
+                    <button type="button" class="btn btn-warning" 
+                            data-bs-toggle="modal" data-bs-target="#statusModal">
+                        <i class="bi bi-pencil"></i>
+                        Изменить статус
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для изменения статуса -->
+@if (isAdmin)
+{
+    <div class="modal fade" id="statusModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Изменение статуса заказа #@Model.OrderID</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form asp-action="UpdateStatus" method="post" id="statusForm">
+                        <input type="hidden" name="id" value="@Model.OrderID" />
+                        <div class="form-group">
+                            <label class="form-label">Текущий статус: <strong>@Model.Status</strong></label>
+                            <select name="status" class="form-control">
+                                <option value="Принят" selected="@(Model.Status == "Принят")">Принят</option>
+                                <option value="Сформирован" selected="@(Model.Status == "Сформирован")">Сформирован</option>
+                                <option value="Готов к выдаче" selected="@(Model.Status == "Готов к выдаче")">Готов к выдаче</option>
+                                <option value="Выполнен" selected="@(Model.Status == "Выполнен")">Выполнен</option>
+                                <option value="Отменен" selected="@(Model.Status == "Отменен")">Отменен</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" form="statusForm" class="btn btn-primary">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .details-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .details-header {
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+        margin-bottom: 1rem;
+    }
+
+    .details-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .details-content {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+
+    .order-overview {
+        margin-bottom: 2rem;
+    }
+
+    .overview-card, .items-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .overview-header, .items-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .overview-header h2, .items-header h2 {
+        margin: 0;
+        color: var(--text);
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .overview-body, .items-body {
+        padding: 2rem;
+    }
+
+    .overview-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+
+    .overview-section h3 {
+        margin: 0 0 1rem 0;
+        color: var(--text);
+        font-size: 1.1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--border);
+    }
+
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--border-light);
+    }
+
+    .info-item.full-width {
+        grid-column: 1 / -1;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .info-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: var(--text-light);
+        min-width: 140px;
+    }
+
+    .info-value {
+        color: var(--text);
+        text-align: right;
+        flex: 1;
+    }
+
+    .info-value.total {
+        font-weight: 700;
+        color: var(--primary);
+        font-size: 1.1rem;
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .status-accepted { background: #dbeafe; color: #1e40af; }
+    .status-processed { background: #fef3c7; color: #d97706; }
+    .status-ready { background: #f0f9ff; color: #0369a1; }
+    .status-completed { background: #dcfce7; color: #166534; }
+    .status-cancelled { background: #fee2e2; color: #dc2626; }
+
+    .address-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 1rem;
+        background: var(--background);
+        border-radius: 8px;
+        border-left: 4px solid var(--primary);
+        width: 100%;
+    }
+
+    /* Items Table */
+    .items-table {
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .table-header {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        background: var(--background);
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .table-body {
+        background: var(--surface);
+    }
+
+    .table-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--border-light);
+        align-items: center;
+    }
+
+    .table-row:last-child {
+        border-bottom: none;
+    }
+
+    .table-footer {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        background: var(--background);
+        font-weight: 600;
+        color: var(--text);
+        border-top: 2px solid var(--border);
+    }
+
+    .table-col {
+        display: flex;
+        align-items: center;
+    }
+
+    .grand-total {
+        color: var(--primary);
+        font-size: 1.1rem;
+    }
+
+    .details-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        padding-top: 2rem;
+        border-top: 2px solid var(--border);
+    }
+
+    .btn {
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+        transform: translateY(-2px);
+    }
+
+    .btn-warning {
+        background: #fef3c7;
+        color: #d97706;
+        border: 2px solid #fef3c7;
+    }
+
+    .btn-warning:hover {
+        background: #d97706;
+        color: white;
+        border-color: #d97706;
+        transform: translateY(-2px);
+    }
+
+    /* Modal Styles */
+    .modal-content {
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+
+    .modal-header {
+        border-bottom: 2px solid var(--border);
+        padding: 1.5rem 2rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .modal-footer {
+        border-top: 2px solid var(--border);
+        padding: 1.5rem 2rem;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: var(--background);
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+        border: none;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+    }
+
+
+</style>
+
+@functions {
+    string GetStatusClass(string status)
+    {
+        return status switch
+        {
+            "Принят" => "status-accepted",
+            "Сформирован" => "status-processed",
+            "Готов к выдаче" => "status-ready",
+            "Выполнен" => "status-completed",
+            "Отменен" => "status-cancelled",
+            _ => "status-accepted"
+        };
+    }
+}

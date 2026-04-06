@@ -1,0 +1,331 @@
+﻿@model IEnumerable<PetShop.Models.Category>
+
+@{
+    ViewData["Title"] = "Управление категориями";
+}
+
+<div class="admin-categories-page">
+    <div class="container">
+        <div class="admin-header">
+            <h1 class="admin-title">
+                <i class="bi bi-tags"></i>
+                Управление категориями
+            </h1>
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i>
+                Добавить категорию
+            </a>
+        </div>
+
+        <div class="admin-table-container">
+            <table class="admin-table">
+                <thead class="admin-table-header">
+                    <tr>
+                        <th>ID</th>
+                        <th>Название</th>
+                        <th>Описание</th>
+                        <th>Количество товаров</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var category in Model)
+                        {
+                            <tr class="admin-table-row">
+                                <td class="category-id">#@category.CategoryID</td>
+                                <td class="category-name-cell">
+                                    <div class="category-name-with-icon">
+                                        <div class="category-icon-small">
+                                            <i class="bi bi-tag"></i>
+                                        </div>
+                                        <strong>@category.Name</strong>
+                                    </div>
+                                </td>
+                                <td class="category-description-cell">
+                                    @if (!string.IsNullOrEmpty(category.Description))
+                                    {
+                                        <span class="description-text">@category.Description</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="no-description">Описание отсутствует</span>
+                                    }
+                                </td>
+                                <td class="products-count-cell">
+                                    <span class="products-count-badge">
+                                        <i class="bi bi-box"></i>
+                                        @(category.Products?.Count ?? 0) товар(ов)
+                                    </span>
+                                </td>
+                                <td class="actions-cell">
+                                    <div class="action-buttons">
+                                        <a asp-action="Edit" asp-route-id="@category.CategoryID" class="btn-action btn-warning" title="Редактировать">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@category.CategoryID" class="btn-action btn-danger" title="Удалить">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="no-data">
+                                <i class="bi bi-tags"></i>
+                                <span>Категории отсутствуют</span>
+                                <a asp-action="Create" class="btn btn-primary">
+                                    <i class="bi bi-plus-circle"></i>
+                                    Добавить первую категорию
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .admin-categories-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .admin-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+    }
+
+    .admin-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .admin-title i {
+        color: var(--primary);
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        color: white;
+        text-decoration: none;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .admin-table-container {
+        background: var(--surface);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    .admin-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .admin-table-header {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    }
+
+    .admin-table-header th {
+        padding: 1.5rem 1rem;
+        text-align: left;
+        color: white;
+        font-weight: 600;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .admin-table-row {
+        border-bottom: 1px solid var(--border);
+        transition: background-color 0.3s ease;
+    }
+
+    .admin-table-row:hover {
+        background: var(--background);
+    }
+
+    .admin-table-row:last-child {
+        border-bottom: none;
+    }
+
+    .admin-table-row td {
+        padding: 1.5rem 1rem;
+        vertical-align: middle;
+    }
+
+    .category-id {
+        font-weight: 600;
+        color: var(--text-light);
+        font-size: 0.9rem;
+        width: 80px;
+    }
+
+    .category-name-cell {
+        min-width: 200px;
+    }
+
+    .category-name-with-icon {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .category-icon-small {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .category-name-with-icon strong {
+        font-size: 1.1rem;
+        color: var(--text);
+    }
+
+    .category-description-cell {
+        max-width: 300px;
+    }
+
+    .description-text {
+        color: var(--text-light);
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .no-description {
+        color: var(--text-light);
+        font-style: italic;
+        font-size: 0.9rem;
+    }
+
+    .products-count-cell {
+        text-align: center;
+        width: 150px;
+    }
+
+    .products-count-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: rgba(16, 185, 129, 0.1);
+        color: var(--primary);
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .actions-cell {
+        width: 120px;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: center;
+    }
+
+    .btn-action {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        border: none;
+    }
+
+    .btn-action.btn-warning {
+        background: rgba(245, 158, 11, 0.1);
+        color: #f59e0b;
+    }
+
+    .btn-action.btn-danger {
+        background: rgba(239, 68, 68, 0.1);
+        color: #ef4444;
+    }
+
+    .btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn-action.btn-warning:hover {
+        background: #f59e0b;
+        color: white;
+    }
+
+    .btn-action.btn-danger:hover {
+        background: #ef4444;
+        color: white;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-light);
+    }
+
+    .no-data i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        display: block;
+        opacity: 0.5;
+    }
+
+    .no-data span {
+        display: block;
+        font-size: 1.2rem;
+        margin-bottom: 1.5rem;
+        color: var(--text);
+    }
+
+    .no-data .btn-primary {
+        display: inline-flex;
+    }
+
+   
+
+   
+</style>

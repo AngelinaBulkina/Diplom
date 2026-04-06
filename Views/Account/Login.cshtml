@@ -1,0 +1,187 @@
+﻿@{
+    ViewData["Title"] = "Вход";
+}
+
+<div class="form-page">
+    <div class="container">
+        <div class="form-header">
+            <a asp-controller="Home" asp-action="Index" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                На главную
+            </a>
+            <h1 class="form-title">@ViewData["Title"]</h1>
+        </div>
+
+        <div class="form-card">
+            <form asp-action="Login" method="post">
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" required placeholder="Введите ваш email" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" name="password" class="form-control" required placeholder="Введите ваш пароль" />
+                </div>
+
+                @if (ViewData.ModelState[""]?.Errors.Count > 0)
+                {
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        @ViewData.ModelState[""].Errors.First().ErrorMessage
+                    </div>
+                }
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        Войти
+                    </button>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">Отмена</a>
+                </div>
+
+                <div class="text-center mt-3">
+                    <p class="text-muted">
+                        Нет аккаунта? <a asp-action="Register" class="text-link">Зарегистрироваться</a>
+                    </p>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .form-header {
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+        margin-bottom: 1rem;
+    }
+
+    .form-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .form-card {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 3rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        max-width: 500px;
+        margin: 0 auto;
+    }
+
+    .form-group {
+        margin-bottom: 2rem;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 1rem;
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: var(--background);
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    .alert {
+        padding: 1rem;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .alert-danger {
+        background: #fef2f2;
+        border: 2px solid #fecaca;
+        color: #dc2626;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-start;
+        margin-top: 2rem;
+    }
+
+    .btn {
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+        transform: translateY(-2px);
+    }
+
+    .text-link {
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .text-link:hover {
+        color: var(--primary-dark);
+        text-decoration: underline;
+    }
+</style>

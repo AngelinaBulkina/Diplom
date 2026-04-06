@@ -1,0 +1,456 @@
+﻿@model PetShop.Models.Product
+
+@{
+    ViewData["Title"] = "Редактировать товар";
+}
+
+<div class="form-page">
+    <div class="container">
+        <div class="form-header">
+            <a asp-action="Index" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Назад к списку
+            </a>
+            <h1 class="form-title">
+                <i class="bi bi-pencil"></i>
+                Редактировать товар
+            </h1>
+        </div>
+
+        <div class="form-card">
+            <form asp-action="Edit" enctype="multipart/form-data" method="post">
+                <input type="hidden" asp-for="ProductID" />
+
+                <div class="current-photo-section">
+                    <h3 class="section-title">Текущее фото</h3>
+                    <div class="current-photo">
+                        @if (Model.PhotoBase64 != null)
+                        {
+                            <img src="data:image/png;base64,@Model.PhotoBase64" class="product-photo" alt="Текущее фото" />
+                            <div class="photo-actions">
+                                <span class="photo-info">Текущее изображение</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="no-photo">
+                                <i class="bi bi-image"></i>
+                                <span>Фото отсутствует</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label asp-for="Name" class="form-label">
+                            <i class="bi bi-tag"></i>
+                            Название товара
+                        </label>
+                        <input asp-for="Name" class="form-control" placeholder="Введите название товара" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label asp-for="Description" class="form-label">
+                            <i class="bi bi-text-paragraph"></i>
+                            Описание
+                        </label>
+                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Опишите товар..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="CategoryID" class="form-label">
+                            <i class="bi bi-tags"></i>
+                            Категория
+                        </label>
+                        <select asp-for="CategoryID" class="form-control" asp-items="ViewBag.CategoryID">
+                            <option value="">-- Выберите категорию --</option>
+                        </select>
+                        <span asp-validation-for="CategoryID" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="AnimalType" class="form-label">
+                            <i class="bi bi-paw"></i>
+                            Для животного
+                        </label>
+                        <select asp-for="AnimalType" class="form-control">
+                            <option value="Собака">🐕 Собака</option>
+                            <option value="Кошка">🐈 Кошка</option>
+                            <option value="Птица">🐦 Птица</option>
+                            <option value="Грызун">🐹 Грызун</option>
+                            <option value="Рыбка">🐠 Рыбка</option>
+                            <option value="Рептилия">🦎 Рептилия</option>
+                        </select>
+                        <span asp-validation-for="AnimalType" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Brand" class="form-label">
+                            <i class="bi bi-shop"></i>
+                            Бренд
+                        </label>
+                        <input asp-for="Brand" class="form-control" placeholder="Введите бренд" />
+                        <span asp-validation-for="Brand" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Price" class="form-label">
+                            <i class="bi bi-currency-ruble"></i>
+                            Цена
+                        </label>
+                        <input asp-for="Price" class="form-control" type="number" step="0.01" placeholder="0.00" />
+                        <span asp-validation-for="Price" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="StockQuantity" class="form-label">
+                            <i class="bi bi-box"></i>
+                            Количество на складе
+                        </label>
+                        <input asp-for="StockQuantity" class="form-control" type="number" placeholder="0" />
+                        <span asp-validation-for="StockQuantity" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label class="form-label">
+                            <i class="bi bi-image"></i>
+                            Новое фото товара
+                        </label>
+                        <div class="file-upload-area">
+                            <input type="file" name="photoFile" class="file-input" accept="image/*" id="photoFile" />
+                            <label for="photoFile" class="file-upload-label">
+                                <i class="bi bi-cloud-arrow-up"></i>
+                                <span class="file-upload-text">Выберите новое изображение или перетащите его сюда</span>
+                                <span class="file-upload-hint">Текущее фото будет заменено. PNG, JPG до 10MB</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i>
+                        Сохранить изменения
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i>
+                        Отмена
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
+
+<style>
+    .form-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .form-header {
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+        margin-bottom: 1rem;
+        transition: color 0.3s ease;
+    }
+
+    .back-link:hover {
+        color: var(--primary-dark);
+    }
+
+    .form-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .form-card {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 3rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .current-photo-section {
+        margin-bottom: 2rem;
+        padding-bottom: 2rem;
+        border-bottom: 2px solid var(--border);
+    }
+
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 1rem;
+    }
+
+    .current-photo {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .product-photo {
+        width: 200px;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .photo-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .photo-info {
+        font-size: 0.875rem;
+        color: var(--text-light);
+        font-style: italic;
+    }
+
+    .no-photo {
+        width: 200px;
+        height: 200px;
+        background: var(--background);
+        border: 2px dashed var(--border);
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-light);
+        gap: 0.5rem;
+    }
+
+    .no-photo i {
+        font-size: 2rem;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .form-label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
+    }
+
+    .form-control {
+        padding: 1rem;
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: var(--background);
+        font-family: inherit;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    select.form-control {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+        background-position: right 0.75rem center;
+        background-repeat: no-repeat;
+        background-size: 16px 12px;
+        padding-right: 2.5rem;
+    }
+
+    .text-danger {
+        color: #ef4444;
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+        display: block;
+    }
+
+    /* Стили для загрузки файлов */
+    .file-upload-area {
+        position: relative;
+    }
+
+    .file-input {
+        position: absolute;
+        width: 0;
+        height: 0;
+        opacity: 0;
+    }
+
+    .file-upload-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 2rem;
+        border: 2px dashed var(--border);
+        border-radius: 12px;
+        background: var(--background);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-align: center;
+    }
+
+    .file-upload-label:hover {
+        border-color: var(--primary);
+        background: rgba(16, 185, 129, 0.05);
+    }
+
+    .file-upload-text {
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+    }
+
+    .file-upload-hint {
+        font-size: 0.875rem;
+        color: var(--text-light);
+    }
+
+    .file-upload-label i {
+        font-size: 2rem;
+        color: var(--primary);
+        margin-bottom: 1rem;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-start;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 2px solid var(--border);
+    }
+
+    .btn {
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+        transform: translateY(-2px);
+    }
+
+   
+
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const fileInput = document.getElementById('photoFile');
+        const fileUploadLabel = document.querySelector('.file-upload-label');
+        
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const fileName = file.name;
+                fileUploadLabel.innerHTML = `
+                    <i class="bi bi-check-circle text-success"></i>
+                    <span class="file-upload-text">${fileName}</span>
+                    <span class="file-upload-hint">Новое изображение выбрано</span>
+                `;
+                fileUploadLabel.style.borderColor = 'var(--primary)';
+                fileUploadLabel.style.background = 'rgba(16, 185, 129, 0.1)';
+            }
+        });
+
+        // Drag and drop functionality
+        fileUploadLabel.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.style.borderColor = 'var(--primary)';
+            this.style.background = 'rgba(16, 185, 129, 0.1)';
+        });
+
+        fileUploadLabel.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            if (!fileInput.files.length) {
+                this.style.borderColor = 'var(--border)';
+                this.style.background = 'var(--background)';
+            }
+        });
+
+        fileUploadLabel.addEventListener('drop', function(e) {
+            e.preventDefault();
+            fileInput.files = e.dataTransfer.files;
+            const event = new Event('change');
+            fileInput.dispatchEvent(event);
+        });
+    });
+</script>

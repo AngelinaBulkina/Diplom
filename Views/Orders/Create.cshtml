@@ -1,0 +1,378 @@
+﻿@model PetShop.Models.Order
+@{
+    ViewData["Title"] = "Оформление заказа";
+    var cartItems = ViewBag.CartItems as List<PetShop.Models.CartItem>;
+    var totalAmount = ViewBag.TotalAmount as decimal? ?? 0;
+}
+
+<div class="form-page">
+    <div class="container">
+        <div class="form-header">
+            <a asp-controller="Cart" asp-action="Index" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Вернуться в корзину
+            </a>
+            <h1 class="form-title">@ViewData["Title"]</h1>
+        </div>
+
+        <div class="order-content">
+            <div class="order-form-section">
+                <div class="form-card">
+                    <div class="form-card-header">
+                        <h3><i class="bi bi-truck"></i> Данные для доставки</h3>
+                    </div>
+                    <div class="form-card-body">
+                        <form asp-action="Create" method="post">
+                            <div class="form-group">
+                                <label asp-for="ShippingAddress" class="form-label">Адрес доставки</label>
+                                <textarea asp-for="ShippingAddress" class="form-control" rows="4" 
+                                          placeholder="Укажите полный адрес доставки (город, улица, дом, квартира)"></textarea>
+                                <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                            </div>
+
+                            <div class="order-info">
+                                <div class="info-card">
+                                    <div class="info-header">
+                                        <i class="bi bi-info-circle"></i>
+                                        <span>Информация о заказе</span>
+                                    </div>
+                                    <div class="info-content">
+                                        <div class="info-row">
+                                            <span>Количество товаров:</span>
+                                            <span>@cartItems.Sum(item => item.Quantity)</span>
+                                        </div>
+                                        <div class="info-row">
+                                            <span>Общая сумма:</span>
+                                            <span class="total-amount">@totalAmount.ToString() BYN</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="bi bi-check-circle"></i>
+                                    Подтвердить заказ
+                                </button>
+                                <a asp-controller="Cart" asp-action="Index" class="btn btn-secondary">
+                                    <i class="bi bi-arrow-left"></i>
+                                    Вернуться в корзину
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="order-summary-section">
+                <div class="summary-card">
+                    <div class="summary-header">
+                        <h3><i class="bi bi-list-check"></i> Состав заказа</h3>
+                    </div>
+                    <div class="summary-body">
+                        @foreach (var item in cartItems)
+                        {
+                            <div class="order-item">
+                                <div class="item-info">
+                                    <h4 class="item-name">@item.ProductName</h4>
+                                    <div class="item-details">
+                                        <span class="quantity">@item.Quantity × @item.Price.ToString() BYN</span>
+                                    </div>
+                                </div>
+                                <div class="item-total">
+                                    <strong>@item.TotalPrice.ToString() BYN</strong>
+                                </div>
+                            </div>
+                        }
+                        <div class="summary-divider"></div>
+                        <div class="order-total">
+                            <strong>Итого:</strong>
+                            <strong class="total-price">@totalAmount.ToString() BYN</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .form-header {
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+        margin-bottom: 1rem;
+    }
+
+    .form-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .order-content {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 2rem;
+        align-items: start;
+    }
+
+    .form-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .form-card-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .form-card-header h3 {
+        margin: 0;
+        color: var(--text);
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-card-body {
+        padding: 2rem;
+    }
+
+    .form-group {
+        margin-bottom: 2rem;
+    }
+
+    .form-label {
+        display: block;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+        font-size: 1rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 1rem;
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: var(--background);
+        resize: vertical;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    .text-danger {
+        color: #ef4444;
+        font-size: 0.875rem;
+        margin-top: 0.5rem;
+        display: block;
+    }
+
+    .order-info {
+        margin: 2rem 0;
+    }
+
+    .info-card {
+        background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+        border: 2px solid #bae6fd;
+        border-radius: 12px;
+        padding: 1.5rem;
+    }
+
+    .info-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        color: #0369a1;
+        font-weight: 600;
+    }
+
+    .info-content {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .total-amount {
+        font-weight: 700;
+        color: var(--primary);
+        font-size: 1.1rem;
+    }
+
+    .form-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn {
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+        justify-content: center;
+    }
+
+    .btn-success {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-success:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+        transform: translateY(-2px);
+    }
+
+    .btn-lg {
+        padding: 1.25rem 2rem;
+        font-size: 1.1rem;
+    }
+
+    /* Order Summary */
+    .summary-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        position: sticky;
+        top: 2rem;
+    }
+
+    .summary-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .summary-header h3 {
+        margin: 0;
+        color: var(--text);
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .summary-body {
+        padding: 2rem;
+    }
+
+    .order-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .order-item:last-child {
+        border-bottom: none;
+    }
+
+    .item-info {
+        flex: 1;
+    }
+
+    .item-name {
+        margin: 0 0 0.5rem 0;
+        font-size: 1rem;
+        color: var(--text);
+        font-weight: 600;
+    }
+
+    .item-details {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .quantity {
+        color: var(--text-light);
+        font-size: 0.9rem;
+    }
+
+    .item-total {
+        text-align: right;
+    }
+
+    .summary-divider {
+        height: 1px;
+        background: var(--border);
+        margin: 1.5rem 0;
+    }
+
+    .order-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 1.2rem;
+        color: var(--text);
+    }
+
+    .total-price {
+        color: var(--primary);
+        font-weight: 700;
+    }
+
+    /* Responsive */
+
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

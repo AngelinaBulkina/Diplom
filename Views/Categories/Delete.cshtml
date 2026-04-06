@@ -1,0 +1,333 @@
+﻿@model PetShop.Models.Category
+
+@{
+    ViewData["Title"] = "Удалить категорию";
+}
+
+<div class="delete-page">
+    <div class="container">
+        <div class="delete-header">
+            <a asp-action="Index" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Назад к списку
+            </a>
+            <h1 class="delete-title">
+                <i class="bi bi-trash"></i>
+                Удалить категорию
+            </h1>
+        </div>
+
+        <div class="delete-card">
+            <div class="warning-section">
+                <div class="warning-icon">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div class="warning-content">
+                    <h2 class="warning-title">Вы уверены, что хотите удалить эту категорию?</h2>
+                    <p class="warning-text">
+                        Это действие нельзя будет отменить. Все товары в этой категории могут стать недоступны 
+                        или потребуют переназначения в другую категорию.
+                    </p>
+                    @if (Model.Products?.Count > 0)
+                    {
+                        <div class="products-warning">
+                            <i class="bi bi-exclamation-circle"></i>
+                            <strong>Внимание:</strong> В этой категории находится @Model.Products.Count товар(ов)
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="category-preview">
+                <div class="category-icon-large">
+                    <i class="bi bi-tag"></i>
+                </div>
+                
+                <div class="category-details">
+                    <h3 class="category-name">@Model.Name</h3>
+                    
+                    <div class="category-info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Название:</span>
+                            <span class="info-value">@Model.Name</span>
+                        </div>
+                        
+                        @if (!string.IsNullOrEmpty(Model.Description))
+                        {
+                            <div class="info-item full-width">
+                                <span class="info-label">Описание:</span>
+                                <p class="description-text">@Model.Description</p>
+                            </div>
+                        }
+                        
+                        <div class="info-item">
+                            <span class="info-label">Количество товаров:</span>
+                            <span class="info-value products-count">
+                                <i class="bi bi-box"></i>
+                                @(Model.Products?.Count ?? 0) товар(ов)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <form asp-action="Delete" asp-route-id="@Model.CategoryID" method="post" class="delete-actions">
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-trash"></i>
+                    Да, удалить категорию
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i>
+                    Отмена
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .delete-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .delete-header {
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+        margin-bottom: 1rem;
+        transition: color 0.3s ease;
+    }
+
+    .back-link:hover {
+        color: var(--primary-dark);
+    }
+
+    .delete-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .delete-card {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 3rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .warning-section {
+        display: flex;
+        align-items: flex-start;
+        gap: 1.5rem;
+        padding: 2rem;
+        background: linear-gradient(135deg, #fef3f2, #fffbeb);
+        border: 2px solid #f59e0b;
+        border-radius: 16px;
+        margin-bottom: 2rem;
+    }
+
+    .warning-icon {
+        width: 60px;
+        height: 60px;
+        background: #f59e0b;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .warning-content {
+        flex: 1;
+    }
+
+    .warning-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #d97706;
+        margin-bottom: 0.5rem;
+    }
+
+    .warning-text {
+        color: #92400e;
+        line-height: 1.5;
+        margin-bottom: 1rem;
+    }
+
+    .products-warning {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid #f59e0b;
+        border-radius: 8px;
+        color: #92400e;
+        font-size: 0.9rem;
+    }
+
+    .products-warning i {
+        color: #d97706;
+    }
+
+    .category-preview {
+        display: flex;
+        align-items: flex-start;
+        gap: 2rem;
+        padding: 2rem;
+        background: var(--background);
+        border-radius: 16px;
+        border: 2px solid var(--border);
+        margin-bottom: 2rem;
+    }
+
+    .category-icon-large {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .category-details {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .category-name {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--text);
+        margin: 0;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .category-info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .info-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .info-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-light);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .info-value {
+        font-size: 1rem;
+        color: var(--text);
+        font-weight: 500;
+    }
+
+    .products-count {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(16, 185, 129, 0.1);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    .description-text {
+        color: var(--text-light);
+        line-height: 1.5;
+        margin: 0;
+        padding: 1rem;
+        background: var(--surface);
+        border-radius: 8px;
+        border-left: 4px solid var(--primary);
+    }
+
+    .delete-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        padding-top: 2rem;
+        border-top: 2px solid var(--border);
+    }
+
+    .btn {
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+        min-width: 200px;
+        justify-content: center;
+    }
+
+    .btn-danger {
+        background: #ef4444;
+        color: white;
+    }
+
+    .btn-danger:hover {
+        background: #dc2626;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+        transform: translateY(-2px);
+    }
+
+   
+
+
+</style>

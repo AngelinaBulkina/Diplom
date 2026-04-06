@@ -1,0 +1,414 @@
+﻿@{
+    ViewData["Title"] = "Главная страница";
+    var userName = Context.Session.GetString("UserName");
+    var isAdmin = Context.Session.GetString("IsAdmin") == "true";
+    var isAuthenticated = !string.IsNullOrEmpty(userName);
+}
+
+<main class="main-hero">
+    <div class="container">
+        <div class="hero-content">
+            @if (isAuthenticated)
+            {
+                if (isAdmin)
+                {
+                    
+                    <div class="welcome-card">
+                        <div class="welcome-icon admin">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <h1 class="welcome-title">Панель управления, <span class="user-name">@userName!</span></h1>
+                        <p class="welcome-text">Управляйте магазином, товарами и заказами клиентов</p>
+                        
+                        <div class="admin-quick-actions">
+                            <div class="action-grid">
+                                <a class="action-card" asp-controller="Orders" asp-action="Index">
+                                    <div class="action-icon">
+                                        <i class="bi bi-list-check"></i>
+                                    </div>
+                                    <h3>Заказы</h3>
+                                    <p>Управление заказами клиентов</p>
+                                    <span class="action-arrow">→</span>
+                                </a>
+                                
+                                <a class="action-card" asp-controller="Products" asp-action="Index">
+                                    <div class="action-icon">
+                                        <i class="bi bi-box-seam"></i>
+                                    </div>
+                                    <h3>Товары</h3>
+                                    <p>Управление каталогом товаров</p>
+                                    <span class="action-arrow">→</span>
+                                </a>
+                                
+                                <a class="action-card" asp-controller="Categories" asp-action="Index">
+                                    <div class="action-icon">
+                                        <i class="bi bi-tags"></i>
+                                    </div>
+                                    <h3>Категории</h3>
+                                    <p>Управление категориями товаров</p>
+                                    <span class="action-arrow">→</span>
+                                </a>
+                                
+                                <a class="action-card" asp-controller="Products" asp-action="Create">
+                                    <div class="action-icon">
+                                        <i class="bi bi-plus-circle"></i>
+                                    </div>
+                                    <h3>Добавить товар</h3>
+                                    <p>Создание нового товара</p>
+                                    <span class="action-arrow">→</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    
+                    <div class="welcome-card">
+                        <div class="welcome-icon">
+                            <i class="bi bi-emoji-smile"></i>
+                        </div>
+                        <h1 class="welcome-title">С возвращением, <span class="user-name">@userName!</span></h1>
+                        <p class="welcome-text">Ваши питомцы ждут лучших товаров. Давайте сделаем их счастливыми!</p>
+                        <div class="action-buttons">
+                            
+                            <a class="btn btn-primary" asp-controller="Products" asp-action="Index">
+                                <i class="bi bi-cart3"></i>
+                                Начать покупки
+                            </a>
+                            <a class="btn btn-secondary" asp-controller="Orders" asp-action="Index">
+                                <i class="bi bi-bag-check"></i>
+                                Мои заказы
+                            </a>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                
+                <div class="welcome-card">
+                    <div class="welcome-icon">
+                        <i class="bi bi-heart-fill"></i>
+                    </div>
+                    <h1 class="welcome-title">Лучшее для ваших <span class="highlight-text">любимых питомцев</span></h1>
+                    <p class="welcome-text">Качественные товары, быстрая доставка и забота о каждом хвостике</p>
+                    <div class="action-buttons">
+                        <a class="btn btn-primary" asp-controller="Account" asp-action="Login">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            Войти в аккаунт
+                        </a>
+                        <a class="btn btn-outline" asp-controller="Account" asp-action="Register">
+                            Создать аккаунт
+                        </a>
+                    </div>
+                </div>
+            }
+            
+            
+            <div class="floating-elements">
+                <div class="floating-element element-1">🐕</div>
+                <div class="floating-element element-2">🐈</div>
+                <div class="floating-element element-3">🐇</div>
+                <div class="floating-element element-4">🐠</div>
+            </div>
+        </div>
+    </div>
+</main>
+
+
+@if (isAuthenticated && !isAdmin)
+{
+    <div class="quick-actions-section">
+        <div class="container">
+            <div class="quick-actions">
+                <h2 class="section-title">Быстрый доступ</h2>
+                <div class="quick-buttons">
+                    <a class="quick-button" asp-controller="Products" asp-action="Index">
+                        <i class="bi bi-cart3"></i>
+                        <span>Каталог товаров</span>
+                    </a>
+                    <a class="quick-button" asp-controller="Orders" asp-action="Index">
+                        <i class="bi bi-bag-check"></i>
+                        <span>Мои заказы</span>
+                    </a>
+                    <a class="quick-button" asp-controller="Cart" asp-action="Index">
+                        <i class="bi bi-cart"></i>
+                        <span>Корзина</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+
+<style>
+    
+    .main-hero {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+    }
+
+    .hero-content {
+        text-align: center;
+        position: relative;
+        z-index: 2;
+    }
+
+    .welcome-card {
+        background: var(--surface);
+        padding: 4rem 3rem;
+        border-radius: 32px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+        max-width: 900px;
+        margin: 0 auto;
+        position: relative;
+    }
+
+    .welcome-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 2rem;
+        font-size: 2rem;
+        color: white;
+    }
+
+    .welcome-icon.admin {
+        background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    }
+
+    .welcome-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        line-height: 1.2;
+        color: var(--text);
+    }
+
+    .user-name {
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .highlight-text {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .welcome-text {
+        font-size: 1.25rem;
+        color: var(--text-light);
+        margin-bottom: 2.5rem;
+        line-height: 1.6;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 32px;
+        border-radius: 50px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+        cursor: pointer;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-secondary {
+        background: var(--surface);
+        color: var(--primary);
+        border: 2px solid var(--primary);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary);
+        color: white;
+        transform: translateY(-3px);
+    }
+
+    .btn-outline {
+        background: transparent;
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-outline:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+        transform: translateY(-3px);
+    }
+
+    /* Быстрые действия для админа */
+    .admin-quick-actions {
+        margin-top: 3rem;
+    }
+
+    .action-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .action-card {
+        background: var(--background);
+        padding: 2rem 1.5rem;
+        border-radius: 20px;
+        text-decoration: none;
+        color: var(--text);
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+        position: relative;
+        text-align: center;
+    }
+
+    .action-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--primary-light);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .action-icon {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, var(--primary-light), var(--primary));
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.5rem;
+        color: white;
+    }
+
+    .action-card h3 {
+        margin-bottom: 0.5rem;
+        color: var(--text);
+        font-size: 1.2rem;
+    }
+
+    .action-card p {
+        color: var(--text-light);
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+    }
+
+    .action-arrow {
+        color: var(--primary);
+        font-size: 1.2rem;
+        font-weight: bold;
+        transition: transform 0.3s ease;
+    }
+
+    .action-card:hover .action-arrow {
+        transform: translateX(5px);
+    }
+
+    /* Плавающие элементы */
+    .floating-elements {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .floating-element {
+        position: absolute;
+        font-size: 3rem;
+        opacity: 0.1;
+        animation: float 6s ease-in-out infinite;
+    }
+
+    .element-1 { top: 10%; left: 10%; animation-delay: 0s; }
+    .element-2 { top: 20%; right: 15%; animation-delay: 2s; }
+    .element-3 { bottom: 30%; left: 15%; animation-delay: 4s; }
+    .element-4 { bottom: 15%; right: 10%; animation-delay: 1s; }
+
+    .quick-actions-section {
+            padding: 3rem 0;
+            background: var(--surface);
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 2rem;
+        }
+
+        .quick-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .quick-button {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            padding: 2rem;
+            background: var(--background);
+            border-radius: 20px;
+            text-decoration: none;
+            color: var(--text);
+            transition: all 0.3s ease;
+            min-width: 150px;
+            border: 2px solid transparent;
+        }
+
+        .quick-button:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .quick-button i {
+            font-size: 2.5rem;
+            color: var(--primary);
+        }
+
+        .quick-button span {
+            font-weight: 600;
+            text-align: center;
+        }
+
+    
+</style>

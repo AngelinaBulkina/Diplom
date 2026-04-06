@@ -1,0 +1,714 @@
+﻿@model IEnumerable<PetShop.Models.Product>
+
+@{
+    ViewData["Title"] = "Каталог товаров";
+    var categories = ViewBag.Categories as List<PetShop.Models.Category>;
+    var animalTypes = ViewBag.AnimalTypes as List<string>;
+    var selectedCategoryId = ViewBag.SelectedCategoryId as int?;
+    var selectedAnimalType = ViewBag.SelectedAnimalType as string;
+}
+
+<div class="catalog-page">
+    <div class="container">
+        <!-- Уведомления -->
+        <div id="notification" class="notification hidden">
+            <div class="notification-content">
+                <span id="notification-message"></span>
+                <button type="button" class="notification-close" onclick="hideNotification()">×</button>
+            </div>
+        </div>
+
+        <!-- Заголовок и фильтры -->
+        <div class="catalog-header">
+            <h1 class="catalog-title">Каталог товаров</h1>
+            <p class="catalog-subtitle">Все для ваших любимых питомцев</p>
+            
+            <!-- Фильтры -->
+            <div class="filters-section">
+                <div class="filters-grid">
+                    <!-- Фильтр по категориям -->
+                    <div class="filter-group">
+                        <h3 class="filter-title">Категории</h3>
+                        <div class="filter-buttons">
+                            <a class="filter-button @(selectedCategoryId == null ? "active" : "")" 
+                               asp-action="Index" 
+                               asp-route-categoryId="" 
+                               asp-route-animalType="@selectedAnimalType">
+                                Все категории
+                            </a>
+                            @foreach (var category in categories)
+                            {
+                                <a class="filter-button @(selectedCategoryId == category.CategoryID ? "active" : "")" 
+                                   asp-action="Index" 
+                                   asp-route-categoryId="@category.CategoryID" 
+                                   asp-route-animalType="@selectedAnimalType">
+                                    @category.Name
+                                </a>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Фильтр по животным -->
+                    <div class="filter-group">
+                        <h3 class="filter-title">Для кого</h3>
+                        <div class="filter-buttons">
+                            <a class="filter-button @(string.IsNullOrEmpty(selectedAnimalType) ? "active" : "")" 
+                               asp-action="Index" 
+                               asp-route-categoryId="@selectedCategoryId" 
+                               asp-route-animalType="">
+                                Все животные
+                            </a>
+                            @foreach (var animal in animalTypes)
+                            {
+                                <a class="filter-button @(selectedAnimalType == animal ? "active" : "")" 
+                                   asp-action="Index" 
+                                   asp-route-categoryId="@selectedCategoryId" 
+                                   asp-route-animalType="@animal">
+                                    @animal
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Активные фильтры -->
+                @if (selectedCategoryId.HasValue || !string.IsNullOrEmpty(selectedAnimalType))
+                {
+                    <div class="active-filters">
+                        <span class="active-filters-label">Активные фильтры:</span>
+                        @if (selectedCategoryId.HasValue)
+                        {
+                            var category = categories?.FirstOrDefault(c => c.CategoryID == selectedCategoryId);
+                            <span class="active-filter">
+                                Категория: @category?.Name
+                                <a asp-action="Index" 
+                                   asp-route-categoryId="" 
+                                   asp-route-animalType="@selectedAnimalType" 
+                                   class="remove-filter">×</a>
+                            </span>
+                        }
+                        @if (!string.IsNullOrEmpty(selectedAnimalType))
+                        {
+                            <span class="active-filter">
+                                Животное: @selectedAnimalType
+                                <a asp-action="Index" 
+                                   asp-route-categoryId="@selectedCategoryId" 
+                                   asp-route-animalType="" 
+                                   class="remove-filter">×</a>
+                            </span>
+                        }
+                        <a asp-action="Index" class="clear-all-filters">Сбросить все</a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Сетка товаров -->
+        <div class="products-grid">
+            @if (Model != null && Model.Any())
+            {
+                foreach (var product in Model)
+                {
+                    <div class="product-card" id="product-@product.ProductID">
+                        <div class="product-image">
+                            @if (product.PhotoBase64 != null)
+                            {
+                                <img src="data:image/png;base64,@product.PhotoBase64" alt="@product.Name" />
+                            }
+                            else
+                            {
+                                <div class="product-image-placeholder">
+                                    <i class="bi bi-image"></i>
+                                </div>
+                            }
+                            <div class="product-badges">
+                                <span class="product-category">@product.Category?.Name</span>
+                                <span class="product-animal">@product.AnimalType</span>
+                            </div>
+                        </div>
+                        
+                        <div class="product-info">
+                            <h3 class="product-name">@product.Name</h3>
+                            <p class="product-description">@product.Description</p>
+                            <div class="product-brand">Бренд: @product.Brand</div>
+                            
+                            <div class="product-footer">
+                                <div class="product-price">
+                                    @product.Price.ToString() BYN
+                                </div>
+                                <div class="product-stock">
+                                    @if (product.StockQuantity > 0)
+                                    {
+                                        <span class="in-stock">В наличии: @product.StockQuantity шт.</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="out-of-stock">Нет в наличии</span>
+                                    }
+                                </div>
+                            </div>
+                            
+                            <div class="product-actions">
+                                <a asp-action="Details" asp-route-id="@product.ProductID" class="btn-details">
+                                    <i class="bi bi-eye"></i>
+                                    Подробнее
+                                </a>
+                                @if (product.StockQuantity > 0)
+                                {
+                                    <form asp-controller="Cart" asp-action="AddToCart" method="post" class="add-to-cart-form" onsubmit="addToCart(event, @product.ProductID, '@product.Name')">
+                                        <input type="hidden" name="id" value="@product.ProductID" />
+                                        <input type="hidden" name="quantity" value="1" />
+                                        <button type="submit" class="btn-add-to-cart">
+                                            <i class="bi bi-cart-plus"></i>
+                                            В корзину
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button class="btn-add-to-cart disabled" disabled>
+                                        <i class="bi bi-cart-x"></i>
+                                        Нет в наличии
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="no-products">
+                    <i class="bi bi-search"></i>
+                    <h3>Товары не найдены</h3>
+                    <p>Попробуйте изменить параметры фильтрации</p>
+                    <a asp-action="Index" class="btn-clear-filters">Сбросить фильтры</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .catalog-page {
+        padding: 2rem 0;
+        background: var(--background);
+    }
+
+    .catalog-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    .catalog-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .catalog-subtitle {
+        font-size: 1.1rem;
+        color: var(--text-light);
+        margin-bottom: 2rem;
+    }
+
+    /* Уведомления */
+    .notification {
+        position: fixed;
+        top: 100px;
+        right: 20px;
+        background: var(--surface);
+        border-radius: 12px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+        padding: 1rem 1.5rem;
+        z-index: 10000;
+        border-left: 4px solid var(--primary);
+        transform: translateX(400px);
+        transition: transform 0.3s ease;
+        max-width: 400px;
+    }
+
+    .notification.show {
+        transform: translateX(0);
+    }
+
+    .notification.hidden {
+        display: none;
+    }
+
+    .notification.success {
+        border-left-color: var(--primary);
+    }
+
+    .notification.error {
+        border-left-color: #ef4444;
+    }
+
+    .notification-content {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .notification-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: var(--text-light);
+        padding: 0;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .notification-close:hover {
+        color: var(--text);
+    }
+
+    /* Фильтры */
+    .filters-section {
+        background: var(--surface);
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+    }
+
+    .filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .filter-group {
+        text-align: left;
+    }
+
+    .filter-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--primary-light);
+    }
+
+    .filter-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .filter-button {
+        padding: 0.75rem 1.5rem;
+        background: var(--background);
+        border: 2px solid var(--border);
+        border-radius: 50px;
+        text-decoration: none;
+        color: var(--text);
+        font-weight: 500;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+    }
+
+    .filter-button:hover,
+    .filter-button.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
+
+    /* Активные фильтры */
+    .active-filters {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        padding: 1rem;
+        background: var(--primary-light);
+        border-radius: 12px;
+        color: white;
+    }
+
+    .active-filters-label {
+        font-weight: 600;
+    }
+
+    .active-filter {
+        background: rgba(255,255,255,0.2);
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .remove-filter {
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+        font-size: 1.2rem;
+        line-height: 1;
+    }
+
+    .clear-all-filters {
+        color: white;
+        text-decoration: underline;
+        margin-left: auto;
+    }
+
+    /* Сетка товаров */
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 2rem;
+    }
+
+    .product-card {
+        background: var(--surface);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+
+    .product-image {
+        position: relative;
+        height: 200px;
+        overflow: hidden;
+    }
+
+    .product-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+    }
+
+    .product-card:hover .product-image img {
+        transform: scale(1.05);
+    }
+
+    .product-image-placeholder {
+        width: 100%;
+        height: 100%;
+        background: var(--background);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-light);
+        font-size: 3rem;
+    }
+
+    .product-badges {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .product-category,
+    .product-animal {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: white;
+    }
+
+    .product-category {
+        background: var(--primary);
+    }
+
+    .product-animal {
+        background: var(--secondary);
+    }
+
+    .product-info {
+        padding: 1.5rem;
+    }
+
+    .product-name {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+        line-height: 1.3;
+    }
+
+    .product-description {
+        color: var(--text-light);
+        font-size: 0.9rem;
+        line-height: 1.4;
+        margin-bottom: 1rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .product-brand {
+        color: var(--text-light);
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+    }
+
+    .product-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .product-price {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+
+    .product-stock {
+        font-size: 0.85rem;
+    }
+
+    .in-stock {
+        color: var(--primary);
+    }
+
+    .out-of-stock {
+        color: #ef4444;
+    }
+
+    .product-actions {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .btn-details,
+    .btn-add-to-cart {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn-details {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-details:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+    }
+
+    .btn-add-to-cart {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-add-to-cart:hover:not(.disabled) {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .btn-add-to-cart.disabled {
+        background: var(--text-light);
+        cursor: not-allowed;
+    }
+
+    /* Анимация добавления в корзину */
+    .btn-add-to-cart.adding {
+        background: var(--secondary);
+        transform: scale(0.95);
+    }
+
+    /* Нет товаров */
+    .no-products {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-light);
+    }
+
+    .no-products i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .no-products h3 {
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        color: var(--text);
+    }
+
+    .btn-clear-filters {
+        display: inline-block;
+        padding: 1rem 2rem;
+        background: var(--primary);
+        color: white;
+        text-decoration: none;
+        border-radius: 50px;
+        font-weight: 600;
+        margin-top: 1rem;
+    }
+</style>
+
+<script>
+    // Функция для показа уведомления
+    function showNotification(message, type = 'success') {
+        const notification = document.getElementById('notification');
+        const messageElement = document.getElementById('notification-message');
+        
+        messageElement.textContent = message;
+        notification.className = `notification ${type} show`;
+        
+        // Автоматическое скрытие через 5 секунд
+        setTimeout(() => {
+            hideNotification();
+        }, 5000);
+    }
+
+    // Функция для скрытия уведомления
+    function hideNotification() {
+        const notification = document.getElementById('notification');
+        notification.classList.remove('show');
+        setTimeout(() => {
+            notification.className = 'notification hidden';
+        }, 300);
+    }
+
+    // Функция добавления в корзину через AJAX
+    async function addToCart(event, productId, productName) {
+        event.preventDefault();
+        
+        const form = event.target;
+        const button = form.querySelector('.btn-add-to-cart');
+        
+        // Сохраняем оригинальный текст кнопки
+        const originalText = button.innerHTML;
+        
+        // Показываем состояние загрузки
+        button.innerHTML = '<i class="bi bi-hourglass-split"></i> Добавляем...';
+        button.classList.add('adding');
+        button.disabled = true;
+        
+        try {
+            const formData = new FormData(form);
+            
+            const response = await fetch('/Cart/AddToCart', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'RequestVerificationToken': getAntiForgeryToken()
+                }
+            });
+            
+            if (response.ok) {
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification(`Товар "${productName}" добавлен в корзину!`, 'success');
+                    
+                    // Обновляем счетчик корзины в хедере
+                    updateCartCount();
+                    
+                    // Визуальная обратная связь
+                    button.innerHTML = '<i class="bi bi-check-circle"></i> Добавлено!';
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.classList.remove('adding');
+                        button.disabled = false;
+                    }, 2000);
+                } else {
+                    showNotification(result.message || 'Ошибка при добавлении в корзину', 'error');
+                    button.innerHTML = originalText;
+                    button.classList.remove('adding');
+                    button.disabled = false;
+                }
+            } else {
+                throw new Error('Network response was not ok');
+            }
+        } catch (error) {
+            console.error('Error adding to cart:', error);
+            showNotification('Ошибка при добавлении в корзину', 'error');
+            button.innerHTML = originalText;
+            button.classList.remove('adding');
+            button.disabled = false;
+        }
+    }
+
+    // Функция для получения anti-forgery токена
+    function getAntiForgeryToken() {
+        const tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
+        return tokenElement ? tokenElement.value : '';
+    }
+
+    // Функция обновления счетчика корзины
+    function updateCartCount() {
+        fetch('/Cart/GetCartCount')
+            .then(response => response.json())
+            .then(data => {
+                const cartCountElements = document.querySelectorAll('#cartCount');
+                cartCountElements.forEach(element => {
+                    element.textContent = data.count || 0;
+                });
+            })
+            .catch(error => {
+                console.error('Error updating cart count:', error);
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Плавная прокрутка к товарам при применении фильтра
+        const filterButtons = document.querySelectorAll('.filter-button');
+        filterButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                if (this.href.includes('categoryId') || this.href.includes('animalType')) {
+                    e.preventDefault();
+                    const url = this.href;
+                    
+                    // Показываем индикатор загрузки
+                    const productsGrid = document.querySelector('.products-grid');
+                    productsGrid.style.opacity = '0.5';
+                    
+                    setTimeout(() => {
+                        window.location.href = url;
+                    }, 300);
+                }
+            });
+        });
+
+        // Инициализация счетчика корзины при загрузке страницы
+        updateCartCount();
+    });
+</script>

@@ -1,0 +1,429 @@
+﻿@model List<PetShop.Models.CartItem>
+
+@{
+    ViewData["Title"] = "Корзина покупок";
+    decimal totalAmount = Model?.Sum(item => item.TotalPrice) ?? 0;
+}
+
+<div class="cart-page">
+    <div class="container">
+        <div class="cart-header">
+            <a asp-controller="Products" asp-action="Index" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Продолжить покупки
+            </a>
+            <h1 class="cart-title">
+                <i class="bi bi-cart"></i>
+                Корзина покупок
+            </h1>
+        </div>
+
+        @if (Model == null || !Model.Any())
+        {
+            <div class="empty-cart">
+                <div class="empty-icon">
+                    <i class="bi bi-cart-x"></i>
+                </div>
+                <h2>Ваша корзина пуста</h2>
+                <p>Добавьте товары из каталога, чтобы сделать заказ.</p>
+                <div class="empty-actions">
+                    <a asp-controller="Products" asp-action="Index" class="btn btn-primary">
+                        <i class="bi bi-arrow-left"></i>
+                        Перейти к товарам
+                    </a>
+                    <a asp-controller="Orders" asp-action="Index" class="btn btn-secondary">
+                        <i class="bi bi-bag-check"></i>
+                        Мои заказы
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="cart-content">
+                <div class="cart-items">
+                    <div class="cart-card">
+                        <div class="cart-card-header">
+                            <h3>Товары в корзине</h3>
+                        </div>
+                        <div class="cart-card-body">
+                            @foreach (var item in Model)
+                            {
+                                <div class="cart-item">
+                                    <div class="item-image">
+                                        @if (!string.IsNullOrEmpty(item.ImageBase64))
+                                        {
+                                            <img src="data:image/png;base64,@item.ImageBase64" alt="@item.ProductName" />
+                                        }
+                                        else
+                                        {
+                                            <div class="no-image">
+                                                <i class="bi bi-image"></i>
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="item-details">
+                                        <h4 class="item-name">@item.ProductName</h4>
+                                        <p class="item-price">@item.Price.ToString() BYN
+
+                                        </p>
+                                    </div>
+                                    <div class="item-quantity">
+                                        <form asp-action="UpdateQuantity" method="post">
+                                            <input type="hidden" name="id" value="@item.ProductID" />
+                                            <div class="quantity-control">
+                                                <input type="number" name="quantity" value="@item.Quantity" min="1" max="100" 
+                                                       class="quantity-input" onchange="this.form.submit()" />
+                                            </div>
+                                        </form>
+                                    </div>
+                                    <div class="item-total">
+                                        <strong class="total-price">@item.TotalPrice.ToString() BYN</strong>
+                                        <form asp-action="RemoveFromCart" method="post" class="remove-form">
+                                            <input type="hidden" name="id" value="@item.ProductID" />
+                                            <button type="submit" class="btn-remove">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cart-summary">
+                    <div class="summary-card">
+                        <div class="summary-header">
+                            <h3>Итого</h3>
+                        </div>
+                        <div class="summary-body">
+                            <div class="summary-row">
+                                <span>Товары:</span>
+                                <span>@totalAmount.ToString() BYN</span>
+                            </div>
+                            <div class="summary-row">
+                                <span>Доставка:</span>
+                                <span>0.00 BYN</span>
+                            </div>
+                            <div class="summary-divider"></div>
+                            <div class="summary-total">
+                                <strong>Общая сумма:</strong>
+                                <strong>@totalAmount.ToString() BYN</strong>
+                            </div>
+                            
+                            <div class="summary-actions">
+                                <a asp-controller="Orders" asp-action="Create" class="btn btn-success btn-lg">
+                                    <i class="bi bi-bag-check"></i>
+                                    Оформить заказ
+                                </a>
+                                <a asp-controller="Products" asp-action="Index" class="btn btn-outline">
+                                    <i class="bi bi-arrow-left"></i>
+                                    Продолжить покупки
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .cart-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .cart-header {
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+        margin-bottom: 1rem;
+    }
+
+    .cart-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    /* Empty Cart */
+    .empty-cart {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .empty-icon {
+        font-size: 4rem;
+        color: var(--text-light);
+        margin-bottom: 1.5rem;
+    }
+
+    .empty-cart h2 {
+        font-size: 1.5rem;
+        color: var(--text);
+        margin-bottom: 1rem;
+    }
+
+    .empty-cart p {
+        color: var(--text-light);
+        margin-bottom: 2rem;
+    }
+
+    .empty-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* Cart Content */
+    .cart-content {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 2rem;
+        align-items: start;
+    }
+
+    .cart-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .cart-card-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .cart-card-header h3 {
+        margin: 0;
+        color: var(--text);
+        font-size: 1.25rem;
+    }
+
+    .cart-card-body {
+        padding: 2rem;
+    }
+
+    /* Cart Item */
+    .cart-item {
+        display: grid;
+        grid-template-columns: 80px 1fr auto auto;
+        gap: 1.5rem;
+        align-items: center;
+        padding: 1.5rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .cart-item:last-child {
+        border-bottom: none;
+    }
+
+    .item-image {
+        width: 80px;
+        height: 80px;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .item-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .no-image {
+        width: 100%;
+        height: 100%;
+        background: var(--background);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-light);
+        font-size: 1.5rem;
+    }
+
+    .item-details {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .item-name {
+        margin: 0;
+        font-size: 1.1rem;
+        color: var(--text);
+        font-weight: 600;
+    }
+
+    .item-price {
+        margin: 0;
+        color: var(--text-light);
+        font-size: 0.9rem;
+    }
+
+    .quantity-control {
+        display: flex;
+        align-items: center;
+    }
+
+    .quantity-input {
+        width: 80px;
+        padding: 0.5rem;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        text-align: center;
+        font-size: 0.9rem;
+    }
+
+    .item-total {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5rem;
+    }
+
+    .total-price {
+        font-size: 1.1rem;
+        color: var(--text);
+    }
+
+    .btn-remove {
+        background: none;
+        border: none;
+        color: #ef4444;
+        cursor: pointer;
+        padding: 0.5rem;
+        border-radius: 6px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-remove:hover {
+        background: #fef2f2;
+        transform: scale(1.1);
+    }
+
+    /* Summary */
+    .summary-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        position: sticky;
+        top: 2rem;
+    }
+
+    .summary-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .summary-header h3 {
+        margin: 0;
+        color: var(--text);
+        font-size: 1.25rem;
+    }
+
+    .summary-body {
+        padding: 2rem;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        color: var(--text);
+    }
+
+    .summary-divider {
+        height: 1px;
+        background: var(--border);
+        margin: 1.5rem 0;
+    }
+
+    .summary-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 1.2rem;
+        color: var(--text);
+        margin-bottom: 2rem;
+    }
+
+    .summary-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .btn-success {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+
+    .btn-success:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .btn-outline {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+
+    .btn-outline:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+        transform: translateY(-2px);
+    }
+
+    /* Responsive */
+   
+
+
+</style>

@@ -1,0 +1,461 @@
+﻿@model IEnumerable<PetShop.Models.Order>
+
+@{
+    ViewData["Title"] = "Мои заказы";
+    bool isAdmin = Context.Session.GetString("IsAdmin") == "true";
+    var userName = Context.Session.GetString("UserName");
+}
+
+<div class="orders-page">
+    <div class="container">
+        <div class="orders-header">
+            <h1 class="orders-title">
+                <i class="bi @(isAdmin ? "bi-list-check" : "bi-bag-check")"></i>
+                @(isAdmin ? "Все заказы" : "Мои заказы")
+            </h1>
+            @if (!isAdmin)
+            {
+                <div class="user-welcome">
+                    <h3>Добро пожаловать, @userName!</h3>
+                    <p>Здесь вы можете отслеживать статус ваших заказов.</p>
+                </div>
+            }
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="orders-grid">
+                @foreach (var order in Model)
+                {
+                    <div class="order-card">
+                        <div class="order-header">
+                            <div class="order-info">
+                                <h3 class="order-number">Заказ #@order.OrderID</h3>
+                                <span class="order-date">@order.OrderDate.ToString("dd.MM.yyyy HH:mm")</span>
+                            </div>
+                            <div class="order-status @GetStatusClass(order.Status)">
+                                @if (isAdmin)
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="status-form">
+                                        <input type="hidden" name="id" value="@order.OrderID" />
+                                        <select name="status" class="status-select" onchange="this.form.submit()">
+                                            <option value="Принят" selected="@(order.Status == "Принят")">Принят</option>
+                                            <option value="Сформирован" selected="@(order.Status == "Сформирован")">Сформирован</option>
+                                            <option value="Готов к выдаче" selected="@(order.Status == "Готов к выдаче")">Готов к выдаче</option>
+                                            <option value="Выполнен" selected="@(order.Status == "Выполнен")">Выполнен</option>
+                                            <option value="Отменен" selected="@(order.Status == "Отменен")">Отменен</option>
+                                        </select>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="status-text">@order.Status</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="order-content">
+                            @if (isAdmin)
+                            {
+                                <div class="order-customer">
+                                    <div class="customer-info">
+                                        <strong>@order.User?.FullName</strong>
+                                        <span class="customer-contact">@order.User?.Email • @order.User?.Phone</span>
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="order-shipping">
+                                <i class="bi bi-geo-alt"></i>
+                                <span>@order.ShippingAddress</span>
+                            </div>
+
+                            <div class="order-summary">
+                                <div class="total-amount">
+                                    <strong>@order.TotalAmount.ToString() BYN</strong>
+                                </div>
+                                <div class="items-count">
+                                    @order.OrderItems.Count товар(ов)
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="order-actions">
+                            <a asp-action="Details" asp-route-id="@order.OrderID" class="btn btn-info">
+                                <i class="bi bi-eye"></i>
+                                Детали
+                            </a>
+                            @if (isAdmin)
+                            {
+                                <button type="button" class="btn btn-warning" 
+                                        data-bs-toggle="modal" data-bs-target="#statusModal@(order.OrderID)">
+                                    <i class="bi bi-pencil"></i>
+                                    Изменить статус
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    
+                    @if (isAdmin)
+                    {
+                        <div class="modal fade" id="statusModal@(order.OrderID)" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Изменение статуса заказа #@order.OrderID</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <form asp-action="UpdateStatus" method="post" id="statusForm@(order.OrderID)">
+                                            <input type="hidden" name="id" value="@order.OrderID" />
+                                            <div class="form-group">
+                                                <label class="form-label">Текущий статус: <strong>@order.Status</strong></label>
+                                                <select name="status" class="form-control">
+                                                    <option value="Принят" selected="@(order.Status == "Принят")">Принят - заказ получен, ожидает обработки</option>
+                                                    <option value="Сформирован" selected="@(order.Status == "Сформирован")">Сформирован - заказ собран и готов к отправке</option>
+                                                    <option value="Готов к выдаче" selected="@(order.Status == "Готов к выдаче")">Готов к выдаче - заказ можно забрать</option>
+                                                    <option value="Выполнен" selected="@(order.Status == "Выполнен")">Выполнен - заказ получен клиентом</option>
+                                                    <option value="Отменен" selected="@(order.Status == "Отменен")">Отменен - заказ отменен</option>
+                                                </select>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                        <button type="submit" form="statusForm@(order.OrderID)" class="btn btn-primary">Сохранить</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-orders">
+                <div class="empty-icon">
+                    <i class="bi bi-bag-x"></i>
+                </div>
+                <h2>Заказы отсутствуют</h2>
+                <p>@(isAdmin ? "В системе пока нет заказов." : "У вас пока нет оформленных заказов. Сделайте ваш первый заказ!")</p>
+                <div class="empty-actions">
+                    <a asp-controller="Products" asp-action="Index" class="btn btn-primary">
+                        <i class="bi bi-cart"></i>
+                        Перейти к покупкам
+                    </a>
+                    @if (!isAdmin)
+                    {
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">
+                            <i class="bi bi-house"></i>
+                            На главную
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .orders-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .orders-header {
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+    }
+
+    .orders-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .user-welcome {
+        background: var(--surface);
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .user-welcome h3 {
+        margin: 0 0 0.5rem 0;
+        color: var(--text);
+    }
+
+    .user-welcome p {
+        margin: 0;
+        color: var(--text-light);
+    }
+
+    .orders-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+        gap: 1.5rem;
+        padding: 0 1rem;
+    }
+
+    .order-card {
+        background: var(--surface);
+        border-radius: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+    .order-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+
+    .order-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 1.5rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .order-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .order-number {
+        margin: 0;
+        font-size: 1.25rem;
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    .order-date {
+        color: var(--text-light);
+        font-size: 0.9rem;
+    }
+
+    .order-status {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .status-accepted { background: #dbeafe; color: #1e40af; }
+    .status-processed { background: #fef3c7; color: #d97706; }
+    .status-ready { background: #f0f9ff; color: #0369a1; }
+    .status-completed { background: #dcfce7; color: #166534; }
+    .status-cancelled { background: #fee2e2; color: #dc2626; }
+
+    .status-select {
+        background: transparent;
+        border: none;
+        color: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        outline: none;
+    }
+
+    .status-text {
+        font-weight: 600;
+    }
+
+    .order-content {
+        padding: 1.5rem;
+    }
+
+    .order-customer {
+        margin-bottom: 1rem;
+        padding: 1rem;
+        background: var(--background);
+        border-radius: 8px;
+    }
+
+    .customer-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .customer-contact {
+        font-size: 0.9rem;
+        color: var(--text-light);
+    }
+
+    .order-shipping {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        color: var(--text);
+    }
+
+    .order-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+    }
+
+    .total-amount {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--primary);
+    }
+
+    .items-count {
+        color: var(--text-light);
+        font-size: 0.9rem;
+    }
+
+    .order-actions {
+        display: flex;
+        gap: 0.75rem;
+        padding: 1rem 1.5rem;
+        border-top: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+
+    .btn-info {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .btn-info:hover {
+        background: #1e40af;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-warning {
+        background: #fef3c7;
+        color: #d97706;
+    }
+
+    .btn-warning:hover {
+        background: #d97706;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* Empty State */
+    .empty-orders {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        max-width: 600px;
+        margin: 0 auto;
+    }
+
+    .empty-icon {
+        font-size: 4rem;
+        color: var(--text-light);
+        margin-bottom: 1.5rem;
+    }
+
+    .empty-orders h2 {
+        font-size: 1.5rem;
+        color: var(--text);
+        margin-bottom: 1rem;
+    }
+
+    .empty-orders p {
+        color: var(--text-light);
+        margin-bottom: 2rem;
+    }
+
+    .empty-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+        transform: translateY(-2px);
+    }
+
+    /* Modal Styles */
+    .modal-content {
+        border-radius: 16px;
+        border: none;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+
+    .modal-header {
+        border-bottom: 2px solid var(--border);
+        padding: 1.5rem 2rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .modal-footer {
+        border-top: 2px solid var(--border);
+        padding: 1.5rem 2rem;
+    }
+
+
+</style>
+
+@functions {
+    string GetStatusClass(string status)
+    {
+        return status switch
+        {
+            "Принят" => "status-accepted",
+            "Сформирован" => "status-processed",
+            "Готов к выдаче" => "status-ready",
+            "Выполнен" => "status-completed",
+            "Отменен" => "status-cancelled",
+            _ => "status-accepted"
+        };
+    }
+}

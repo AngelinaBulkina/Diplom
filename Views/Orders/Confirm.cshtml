@@ -1,0 +1,321 @@
+﻿@model PetShop.Models.Order
+
+@{
+    ViewData["Title"] = "Заказ оформлен";
+}
+
+<div class="success-page">
+    <div class="container">
+        <div class="success-header">
+            <h1 class="success-title">
+                <i class="bi bi-check-circle"></i>
+                Заказ успешно оформлен!
+            </h1>
+            <p class="success-subtitle">Номер вашего заказа: <strong>#@Model.OrderID</strong></p>
+        </div>
+
+        <div class="success-content">
+            <div class="success-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-info-circle"></i> Информация о заказе</h3>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-section">
+                            <h4>Детали заказа</h4>
+                            <div class="info-item">
+                                <span class="info-label">Номер заказа:</span>
+                                <span class="info-value">#@Model.OrderID</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Дата заказа:</span>
+                                <span class="info-value">@Model.OrderDate.ToString("dd.MM.yyyy HH:mm")</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Статус:</span>
+                                <span class="status-badge">@Model.Status</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Общая сумма:</span>
+                                <span class="info-value total">@Model.TotalAmount.ToString() BYN</span>
+                            </div>
+                        </div>
+                        <div class="info-section">
+                            <h4>Доставка</h4>
+                            <div class="info-item full-width">
+                                <span class="info-label">Адрес доставки:</span>
+                                <p class="address-text">@Model.ShippingAddress</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="order-items-section">
+                        <h4>Товары в заказе:</h4>
+                        <div class="items-table">
+                            <div class="table-header">
+                                <div class="table-col name">Товар</div>
+                                <div class="table-col price">Цена</div>
+                                <div class="table-col quantity">Количество</div>
+                                <div class="table-col total">Сумма</div>
+                            </div>
+                            <div class="table-body">
+                                @foreach (var item in Model.OrderItems)
+                                {
+                                    <div class="table-row">
+                                        <div class="table-col name">@item.Product.Name</div>
+                                        <div class="table-col price">@item.Price.ToString() BYN</div>
+                                        <div class="table-col quantity">@item.Quantity</div>
+                                        <div class="table-col total">@((item.Price * item.Quantity).ToString()) BYN</div>
+                                    </div>
+                                }
+                            </div>
+                            <div class="table-footer">
+                                <div class="table-col name"></div>
+                                <div class="table-col price"></div>
+                                <div class="table-col quantity"><strong>Итого:</strong></div>
+                                <div class="table-col total"><strong>@Model.TotalAmount.ToString() BYN</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="success-actions">
+                <a asp-controller="Products" asp-action="Index" class="btn btn-primary">
+                    <i class="bi bi-arrow-left"></i>
+                    Продолжить покупки
+                </a>
+                <a asp-controller="Orders" asp-action="Index" class="btn btn-success">
+                    <i class="bi bi-bag-check"></i>
+                    Мои заказы
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .success-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .success-header {
+        text-align: center;
+        margin-bottom: 3rem;
+        padding: 0 1rem;
+    }
+
+    .success-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .success-subtitle {
+        font-size: 1.2rem;
+        color: var(--text);
+    }
+
+    .success-content {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .success-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .card-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .card-header h3 {
+        margin: 0;
+        color: var(--text);
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .card-body {
+        padding: 2rem;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .info-section h4 {
+        margin: 0 0 1rem 0;
+        color: var(--text);
+        font-size: 1.1rem;
+    }
+
+    .info-item {
+        display: flex;
+        justify-content: between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+
+    .info-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: var(--text-light);
+        min-width: 120px;
+        margin-right: 1rem;
+    }
+
+    .info-value {
+        color: var(--text);
+        flex: 1;
+    }
+
+    .info-value.total {
+        font-weight: 700;
+        color: var(--primary);
+        font-size: 1.1rem;
+    }
+
+    .status-badge {
+        background: var(--primary);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .address-text {
+        margin: 0;
+        color: var(--text);
+        line-height: 1.5;
+        padding: 1rem;
+        background: var(--background);
+        border-radius: 8px;
+        border-left: 4px solid var(--primary);
+    }
+
+    .order-items-section {
+        margin-top: 2rem;
+    }
+
+    .order-items-section h4 {
+        margin: 0 0 1rem 0;
+        color: var(--text);
+        font-size: 1.1rem;
+    }
+
+    .items-table {
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .table-header {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        background: var(--background);
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .table-body {
+        background: var(--surface);
+    }
+
+    .table-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        align-items: center;
+    }
+
+    .table-row:last-child {
+        border-bottom: none;
+    }
+
+    .table-footer {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        background: var(--background);
+        font-weight: 600;
+        color: var(--text);
+        border-top: 2px solid var(--border);
+    }
+
+    .table-col {
+        display: flex;
+        align-items: center;
+    }
+
+    .success-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 1rem 2rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .btn-success {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-success:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    /* Responsive */
+    
+</style>

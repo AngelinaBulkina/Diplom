@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using PetShop.Data;
 using PetShop.Models;
+using PetShop.Services;
 using PetShop.Helpers;
 
 namespace PetShop.Controllers
@@ -9,10 +10,11 @@ namespace PetShop.Controllers
     public class AccountController : Controller
     {
         private readonly PetShopDbContext _context;
-
-        public AccountController(PetShopDbContext context)
+        private readonly LoginAttemptService _loginAttemptService;
+        public AccountController(PetShopDbContext context, LoginAttemptService loginAttemptService)
         {
             _context = context;
+            _loginAttemptService = loginAttemptService;
         }
 
         // GET: Account/Login
@@ -26,11 +28,33 @@ namespace PetShop.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(string email, string password)
         {
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == email);
+            //var user = await _context.Users
+            //    .FirstOrDefaultAsync(u => u.Email == email && u.Password == password);
 
+            //if (user != null)
+            //{
+            //    HttpContext.Session.SetInt32("UserID", user.UserID);
+            //    HttpContext.Session.SetString("UserName", user.FullName);
+            //    HttpContext.Session.SetString("IsAdmin", user.IsAdmin ? "true" : "false");
+
+            //    return RedirectToAction("Index", "Home");
+            //}
+
+            //ModelState.AddModelError("", "Неверный email или пароль");
+            //return View();
+
+            if (await _loginAttemptService.IsLockedOut(email))
+            {
+                var remainingSeconds = await _loginAttemptService.GetRemainingLockoutSeconds(email);
+                var remainingMinutes = (remainingSeconds / 60) + 1;
+                ModelState.AddModelError("", $"Слишком много неудачных попыток. Попробуйте через {remainingMinutes} минут(ы).");
+                return View();
+            }
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (user != null && PasswordHelper.VerifyPassword(password, user.Password))
             {
+                await _loginAttemptService.ResetAttempts(email);
+
                 HttpContext.Session.SetInt32("UserID", user.UserID);
                 HttpContext.Session.SetString("UserName", user.FullName);
                 HttpContext.Session.SetString("IsAdmin", user.IsAdmin ? "true" : "false");
@@ -38,7 +62,16 @@ namespace PetShop.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            ModelState.AddModelError("", "Неверный email или пароль");
+            var result = await _loginAttemptService.RecordFailedAttempt(email);
+            
+            if (result.IsLockedOut)
+            {
+                ModelState.AddModelError("", $"Превышено количество попыток. Аккаунт заблокирован на 5 минут(ы).");
+            }
+            else
+            {
+                ModelState.AddModelError("", $"Неверный email или пароль. Осталось попыток: {result.RemainingAttempts}");
+            }
             return View();
         }
 
@@ -66,7 +99,6 @@ namespace PetShop.Controllers
                 }
 
                 user.IsAdmin = false; // обычный пользователь
-                user.Password = PasswordHelper.HashPassword(user.Password);
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
 

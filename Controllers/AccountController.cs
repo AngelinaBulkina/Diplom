@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using PetShop.Data;
 using PetShop.Models;
+using PetShop.Helpers;
 
 namespace PetShop.Controllers
 {
@@ -26,9 +27,9 @@ namespace PetShop.Controllers
         public async Task<IActionResult> Login(string email, string password)
         {
             var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == email && u.Password == password);
+                .FirstOrDefaultAsync(u => u.Email == email);
 
-            if (user != null)
+            if (user != null && PasswordHelper.VerifyPassword(password, user.Password))
             {
                 HttpContext.Session.SetInt32("UserID", user.UserID);
                 HttpContext.Session.SetString("UserName", user.FullName);
@@ -65,6 +66,7 @@ namespace PetShop.Controllers
                 }
 
                 user.IsAdmin = false; // обычный пользователь
+                user.Password = PasswordHelper.HashPassword(user.Password);
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
 

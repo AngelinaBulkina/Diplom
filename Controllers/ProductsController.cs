@@ -17,7 +17,7 @@ namespace PetShop.Controllers
 
         // GET: Products - разный вид для админа и пользователя
         // GET: Products - разный вид для админа и пользователя
-        public async Task<IActionResult> Index(int? categoryId, string animalType = null)
+        public async Task<IActionResult> Index(int? categoryId, string animalType = null, string searchTerm = null)
         {
             bool isAdmin = HttpContext.Session.GetString("IsAdmin") == "true";
 
@@ -36,6 +36,11 @@ namespace PetShop.Controllers
                 if (!string.IsNullOrEmpty(animalType))
                 {
                     products = products.Where(p => p.AnimalType == animalType);
+                }
+
+                if (!string.IsNullOrEmpty(searchTerm))
+                {
+                    products = products.Where(p => p.Name.Contains(searchTerm));
                 }
             }
 
@@ -59,6 +64,7 @@ namespace PetShop.Controllers
                 ViewBag.AnimalTypes = animalTypes;
                 ViewBag.SelectedCategoryId = categoryId;
                 ViewBag.SelectedAnimalType = animalType;
+                ViewBag.SearchTerm = searchTerm;
 
                 return View("IndexUser", productsList);
             }
@@ -217,6 +223,34 @@ namespace PetShop.Controllers
         private bool IsAdmin()
         {
             return HttpContext.Session.GetString("IsAdmin") == "true";
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Search(string term)
+        {
+            if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
+            {
+                return Json(new List<object>());
+            }
+
+            var suggestions = await _context.Products
+                .Where(p => p.Name.Contains(term))
+                .Select(p => p.Name)
+                .Distinct()
+                .Take(10)
+                .ToListAsync();
+
+            var results = suggestions.Select(s => new
+            {
+                label = s,
+                value = s
+            }).ToList();
+            return Json(results);
+        }
+
+        public async Task<IActionResult> SearchProduct(string searchTerm)
+        {
+            return RedirectToAction("Index", new { searchTerm = searchTerm });
         }
     }
 }

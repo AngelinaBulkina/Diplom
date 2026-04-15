@@ -29,3 +29,160 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* Поиск с автодополнением */
+
+/* ===== БЛОК ПОИСКА С АВТОДОПОЛНЕНИЕМ ===== */
+
+/* Контейнер всего блока поиска */
+.search-section {
+    margin-bottom: 30px;
+    position: relative; /* Важно для позиционирования */
+}
+
+/* Относительный контейнер для позиционирования выпадающего списка */
+.search-box {
+    position: relative;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+/* Обёртка для поля и иконок */
+.search-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+/* Иконка лупы (слева) */
+.search-icon {
+    position: absolute;
+    left: 16px; /* Отступ слева */
+    top: 50%; /* Центрируем по вертикали */
+    transform: translateY(-50%); /* Точное центрирование */
+    color: #aaa;
+    font-size: 18px;
+    pointer-events: none; /* Клик проходит сквозь иконку */
+    z-index: 1;
+}
+
+/* Само поле ввода */
+.search-input {
+    width: 100%;
+    padding: 14px 50px 14px 48px; /* Слева: 48px (место для лупы), Справа: 50px (место для крестика) */
+    font-size: 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+    background: white;
+    box-sizing: border-box; /* Чтобы padding не увеличивал ширину */
+}
+
+    /* Состояние при фокусе */
+    .search-input:focus {
+        outline: none;
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+    }
+
+/* Кнопка очистки (крестик, справа) */
+.clear-search {
+    position: absolute;
+    right: 16px; /* Отступ справа */
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #aaa;
+    font-size: 18px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    transition: color 0.2s;
+}
+
+    .clear-search:hover {
+        color: #666;
+    }
+
+/* КОНТЕЙНЕР ДЛЯ РЕЗУЛЬТАТОВ ПОИСКА */
+.search-results {
+    position: absolute; /* Абсолютное позиционирование — НЕ сдвигает элементы */
+    top: calc(100% + 8px); /* Сразу под полем ввода (100% высоты поля + 8px) */
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15); /* Тень для объёма */
+    max-height: 400px;
+    overflow-y: auto;
+    z-index: 10000; /* Очень высокий z-index — поверх всего */
+    background-color: white;
+}
+
+/* Элемент списка подсказок */
+.search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+    .search-result-item:last-child {
+        border-bottom: none;
+    }
+
+    .search-result-item:hover {
+        background: #f5f5f5;
+    }
+
+/* Иконка эмодзи или иконка */
+.result-icon {
+    font-size: 28px;
+    width: 44px;
+    text-align: center;
+}
+
+/* Контейнер текста */
+.result-content {
+    flex: 1;
+}
+
+/* Заголовок (название товара или категории) */
+.result-title {
+    font-weight: 500;
+    color: #333;
+    font-size: 15px;
+}
+
+/* Подзаголовок (категория или пометка) */
+.result-subtitle {
+    font-size: 12px;
+    color: #888;
+    margin-top: 4px;
+}
+
+/* Стили для скроллбара (для красоты) */
+.search-results::-webkit-scrollbar {
+    width: 8px;
+}
+
+.search-results::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.search-results::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 10px;
+}
+
+    .search-results::-webkit-scrollbar-thumb:hover {
+        background: #aaa;
+    }

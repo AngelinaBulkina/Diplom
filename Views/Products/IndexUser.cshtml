@@ -10,7 +10,26 @@
 
 <div class="catalog-page">
     <div class="container">
-        <!-- Уведомления -->
+        <!-- Поисковая строка -->
+        <div class = "search-section">
+            <div class = "search-box">
+                <div class = "serach-input-wrapper">
+                    <button id="searchButton" class="search-button">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    <input type="text"
+                           id="searchInput"
+                           class="search-input"
+                           placegolder="Поиск товаров и категорий..."
+                           autocomplete = "off" />
+                    <button id ="clearSearch" class = "clear-search" style="display:none;">
+                        <i class="bi bi-x-circle"></i>
+                    </button>
+                </div>
+                <div id = "searchResults" class = "search-results" style="display:none;"></div>
+            </div>
+        </div>
+                        <!-- Уведомления -->
         <div id="notification" class="notification hidden">
             <div class="notification-content">
                 <span id="notification-message"></span>
@@ -581,6 +600,41 @@
         font-weight: 600;
         margin-top: 1rem;
     }
+    /* Кнопка поиска (лупа) */
+.search-button {
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #4CAF50;
+    font-size: 20px;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background 0.2s;
+    z-index: 1;
+}
+
+.search-button:hover {
+    background: rgba(76, 175, 80, 0.1);
+}
+
+/* Поле ввода (отступы под кнопки) */
+.search-input {
+    width: 100%;
+    padding: 14px 50px 14px 50px;  /* Слева 50px под лупу, справа 50px под крестик */
+    font-size: 16px;
+    border: 2px solid #e0e0e0;
+    border-radius: 50px;
+    transition: all 0.3s ease;
+    background: white;
+    box-sizing: border-box;
+}
 </style>
 
 <script>
@@ -711,4 +765,136 @@
         // Инициализация счетчика корзины при загрузке страницы
         updateCartCount();
     });
+
+
+    // скрипт для автодополнения в поиске
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+    const clearSearch = document.getElementById('clearSearch');
+    const searchButton = document.querySelector('.search-icon');  // Лупа как кнопка
+    
+    let searchTimeout;
+    
+    // === 1. ПРИ ВВОДЕ ТЕКСТА - показываем подсказки ===
+    searchInput.addEventListener('input', function() {
+        const term = this.value.trim();
+        
+        // Показываем/скрываем кнопку очистки
+        clearSearch.style.display = term ? 'flex' : 'none';
+        
+        // Если меньше 2 символов - скрываем подсказки
+        if (term.length < 2) {
+            searchResults.style.display = 'none';
+            return;
+        }
+        
+        // Отменяем предыдущий таймер и запускаем новый
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            getSuggestions(term);
+        }, 300);
+    });
+    
+    // === 2. ПОЛУЧЕНИЕ ПОДСКАЗОК С СЕРВЕРА ===
+    async function getSuggestions(term) {
+        try {
+            const response = await fetch(`/Products/Search?term=${encodeURIComponent(term)}`);
+            const data = await response.json();
+            
+            if (data.length === 0) {
+                searchResults.style.display = 'none';
+                return;
+            }
+            
+            // Отображаем подсказки
+            searchResults.innerHTML = data.map(item => `
+                <div class="search-result-item" data-value="${escapeHtml(item.value)}">
+                    <div class="result-icon">🔍</div>
+                    <div class="result-content">
+                        <div class="result-title">${escapeHtml(item.label)}</div>
+                        <div class="result-subtitle">популярный запрос</div>
+                    </div>
+                </div>
+            `).join('');
+            
+            searchResults.style.display = 'block';
+            attachSuggestionClickHandlers();
+            
+        } catch (error) {
+            console.error('Ошибка получения подсказок:', error);
+        }
+    }
+    
+    // === 3. ОБРАБОТЧИК КЛИКА ПО ПОДСКАЗКЕ ===
+    function attachSuggestionClickHandlers() {
+        const items = document.querySelectorAll('.search-result-item');
+        
+        items.forEach(item => {
+            item.addEventListener('click', function() {
+                const value = this.dataset.value;
+                searchInput.value = value;           // Вставляем текст в поле
+                searchResults.style.display = 'none'; // Скрываем подсказки
+                clearSearch.style.display = 'flex';   // Показываем крестик
+                performSearch();                      // Автоматически ищем
+            });
+        });
+    }
+    
+    // === 4. ВЫПОЛНЕНИЕ ПОИСКА ===
+    function performSearch() {
+        const term = searchInput.value.trim();
+        
+       if (term) {
+        // Если в поле есть текст — ищем товары по этому тексту
+            window.location.href = `/Products/Index?searchTerm=${encodeURIComponent(term)}`;
+        } else {
+        // Если поле пустое — показываем все товары (сбрасываем поиск)
+            window.location.href = `/Products/Index`;
+        }
+    }
+    
+    // === 5. ПОИСК ПО КНОПКЕ ЛУПЫ ===
+    if (searchButton) {
+        searchButton.addEventListener('click', function() {
+            performSearch();
+        });
+    }
+    
+    // === 6. ОЧИСТКА ПОЛЯ (КРЕСТИК) ===
+    clearSearch.addEventListener('click', function() {
+        searchInput.value = '';
+        clearSearch.style.display = 'none';
+        searchResults.style.display = 'none';
+        searchInput.focus();
+    });
+    
+    // === 7. ПОИСК ПО КЛАВИШЕ ENTER ===
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            performSearch();
+        }
+    });
+    
+    // === 8. ЗАКРЫТИЕ ПОДСКАЗОК ПРИ КЛИКЕ ВНЕ ===
+    document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+            searchResults.style.display = 'none';
+        }
+    });
+    
+    // === 9. ЗАЩИТА ОТ XSS ===
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // === 10. ЕСЛИ НА СТРАНИЦЕ УЖЕ ЕСТЬ ПОИСКОВЫЙ ЗАПРОС ===
+    // Показываем его в поле поиска (опционально)
+    const urlParams = new URLSearchParams(window.location.search);
+    const searchTermFromUrl = urlParams.get('searchTerm');
+    if (searchTermFromUrl) {
+        searchInput.value = searchTermFromUrl;
+        clearSearch.style.display = 'flex';
+    }
 </script>

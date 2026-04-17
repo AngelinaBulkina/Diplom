@@ -13,6 +13,7 @@ builder.Services.AddDbContext<PetShopDbContext>(options =>
 
 // Add Session
 builder.Services.AddScoped<LoginAttemptService>();
+builder.Services.AddScoped<AdminService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>

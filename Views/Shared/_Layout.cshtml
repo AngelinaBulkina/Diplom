@@ -10,6 +10,59 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
 </head>
 <body>
+    <!-- Кнопка-бургер (только для админа) -->
+    @if (Context.Session.GetString("IsAdmin") == "true")
+    {
+        <button class="menu-toggle" id="menuToggle">
+            <i class="bi bi-list"></i>
+        </button>
+    }
+
+    <!-- Боковое меню -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h3><i class="bi bi-paw"></i> ZooStore</h3>
+            <button class="close-sidebar" id="closeSidebar">×</button>
+        </div>
+        <nav class="sidebar-nav">
+            <a asp-controller="Admin" asp-action="Dashboard" class="sidebar-nav-item">
+                <i class="bi bi-speedometer2"></i>
+                <span>Дашборд</span>
+            </a>
+            <a asp-controller="Admin" asp-action="Sales" class="sidebar-nav-item">
+                <i class="bi bi-graph-up"></i>
+                <span>Продажи</span>
+            </a>
+            <a asp-controller="Products" asp-action="Index" class="sidebar-nav-item">
+                <i class="bi bi-box-seam"></i>
+                <span>Товары</span>
+            </a>
+            <a asp-controller="Categories" asp-action="Index" class="sidebar-nav-item">
+                <i class="bi bi-tags"></i>
+                <span>Категории</span>
+            </a>
+            <a asp-controller="Admin" asp-action="Analytics" class="sidebar-nav-item">
+                <i class="bi bi-pie-chart"></i>
+                <span>Аналитика</span>
+            </a>
+            <a asp-controller="Orders" asp-action="Index" class="sidebar-nav-item">
+                <i class="bi bi-list-check"></i>
+                <span>Заказы</span>
+            </a>
+            <a asp-controller="Admin" asp-action="Reports" class="sidebar-nav-item">
+                <i class="bi bi-file-text"></i>
+                <span>Отчёты</span>
+            </a>
+            <div class="sidebar-divider"></div>
+            <a asp-controller="Account" asp-action="Logout" class="sidebar-nav-item">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Выйти</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Затемнение фона -->
+    <div class="overlay" id="overlay"></div>
     <header class="header">
         <div class="container">
             <div class="header-content">
@@ -48,6 +101,10 @@
                                     </a>
                                 </div>
                             </div>
+                             <a class="nav-link" asp-controller="Admin" asp-action="Dashboard">
+                <i class="bi bi-speedometer2"></i>
+                <span>Админ-панель</span>
+            </a>
                         }
                         else
                         {
@@ -291,6 +348,18 @@
             color: white;
             transform: translateX(5px);
         }
+                /* Отступ для страниц админки */
+        body.admin-page .header {
+            margin-left: 0;
+        }
+
+        /* Для страниц с меню */
+        .menu-toggle {
+            position: fixed;
+            top: 15px;
+            left: 20px;
+            z-index: 1001;
+        }
 
       
 
@@ -360,5 +429,42 @@
     </script>
     
     @await RenderSectionAsync("Scripts", required: false)
+
+    <script>
+    // Боковое меню
+    const menuToggle = document.getElementById('menuToggle');
+    const sidebar = document.getElementById('sidebar');
+    const closeSidebar = document.getElementById('closeSidebar');
+    const overlay = document.getElementById('overlay');
+
+    if (menuToggle) {
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.add('open');
+            overlay.classList.add('show');
+            document.body.classList.add('sidebar-open');
+        });
+    }
+
+    function closeMenu() {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('show');
+        document.body.classList.remove('sidebar-open');
+    }
+
+    if (closeSidebar) {
+        closeSidebar.addEventListener('click', closeMenu);
+    }
+
+    if (overlay) {
+        overlay.addEventListener('click', closeMenu);
+    }
+
+    // Закрытие по Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+            closeMenu();
+        }
+    });
+</script>
 </body>
 </html>

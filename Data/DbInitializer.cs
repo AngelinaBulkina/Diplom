@@ -11,7 +11,9 @@ namespace PetShop.Data
             // Проверяем, есть ли уже категории
             if (context.Categories.Any())
             {
-                return; // База уже была инициализирована
+                // База уже инициализирована, но проверяем администратора
+                EnsureAdminExists(context);
+                return;
             }
 
             // Добавляем категории
@@ -21,6 +23,7 @@ namespace PetShop.Data
                 new Category { Name = "Игрушки", Description = "Игрушки для развлечения питомцев" },
                 new Category { Name = "Аксессуары", Description = "Ошейники, поводки, миски и др." },
                 new Category { Name = "Здоровье", Description = "Витамины, лекарства, средства ухода" },
+                new Category { Name = "Здоровье123", Description = "Витамины, лекарства, средства ухода" },
                 new Category { Name = "Наполнители", Description = "Наполнители для туалетов" }
             };
 
@@ -31,18 +34,7 @@ namespace PetShop.Data
             context.SaveChanges();
 
             // Добавляем администратора
-            var adminUser = new User
-            {
-                FullName = "Администратор",
-                Email = "admin@petshop.ru",
-                Phone = "+79999999999",
-                Password = "admin123",
-                Address = "Административный адрес",
-                IsAdmin = true
-            };
-
-            context.Users.Add(adminUser);
-            context.SaveChanges();
+            EnsureAdminExists(context);
 
             // Добавляем тестовые товары
             var products = new Product[]
@@ -99,6 +91,37 @@ namespace PetShop.Data
                 context.Products.Add(p);
             }
             context.SaveChanges();
+        }
+
+        /// <summary>
+        /// Проверяет существование администратора в базе данных и добавляет его, если отсутствует
+        /// </summary>
+        public static void EnsureAdminExists(PetShopDbContext context)
+        {
+            // Проверяем, существует ли уже администратор с таким email
+            if (!context.Users.Any(u => u.Email == "admin@petshop.ru"))
+            {
+                var adminUser = new User
+                {
+                    FullName = "Администратор",
+                    Email = "admin@petshop.ru",
+                    Phone = "+79999999999",
+                    Password = BCrypt.Net.BCrypt.HashPassword("admin123", workFactor: 12),
+                    Address = "Административный адрес",
+                    IsAdmin = true
+                };
+
+                context.Users.Add(adminUser);
+                context.SaveChanges();
+
+                // Опционально: вывод в консоль для отладки
+                Console.WriteLine("Администратор успешно добавлен в базу данных");
+            }
+            else
+            {
+                // Опционально: администратор уже существует
+                Console.WriteLine("Администратор уже существует в базе данных");
+            }
         }
     }
 }

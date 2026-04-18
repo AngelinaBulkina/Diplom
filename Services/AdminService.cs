@@ -19,7 +19,7 @@ namespace PetShop.Services
             var viewModel = new AdminDashboardViewModel();
 
             await LoadKpiDataAsync(viewModel);
-            await LoadLowStockProductsAsync(viewModel);
+            await LoadLowStockProductAsync(viewModel);
             await LoadNewOrdersTodayAsync(viewModel);
             await LoadStaleOrdersAsync(viewModel);
 

@@ -7,6 +7,16 @@
 }
 
 @functions {
+    public string GetProfitabilityTextClass(decimal percent)
+    {
+        if (percent < 0) return "text-negative";
+        if (percent < 10) return "text-critical";
+        if (percent < 20) return "text-low";
+        if (percent < 30) return "text-medium";
+        if (percent < 50) return "text-good";
+        return "text-excellent";
+    }
+    
     public string GetProfitabilityFillClass(decimal percent)
     {
         if (percent < 0) return "fill-negative";
@@ -63,7 +73,6 @@
     .kpi-value {
         font-size: 28px;
         font-weight: bold;
-        color: #333;
         margin-bottom: 5px;
     }
 
@@ -72,6 +81,14 @@
         color: #666;
         margin-bottom: 8px;
     }
+
+    /* Цвета для текста рентабельности */
+    .text-negative { color: #6c757d; }
+    .text-critical { color: #dc3545; }
+    .text-low { color: #fd7e14; }
+    .text-medium { color: #ffc107; }
+    .text-good { color: #28a745; }
+    .text-excellent { color: #20c997; }
 
     .dashboard-two-columns {
         display: grid;
@@ -170,38 +187,37 @@
         font-size: 12px;
         color: #856404;
     }
+
     /* Полоса рентабельности в дашборде */
-.profitability-strip-dashboard {
-    margin-top: 15px;
-    padding-top: 10px;
+    .profitability-strip-dashboard {
+        margin-top: 15px;
+        padding-top: 10px;
+    }
+
+    .profitability-strip-bar-dashboard {
+        background: #e9ecef;
+        border-radius: 10px;
+        height: 6px;
+        overflow: hidden;
+    }
+
+    .profitability-strip-fill-dashboard {
+        border-radius: 10px;
+        height: 100%;
+        transition: width 0.5s ease;
+    }
+
+    /* Цвета для полосы */
+    .fill-negative { background: #6c757d; }
+    .fill-critical { background: #dc3545; }
+    .fill-low { background: #fd7e14; }
+    .fill-medium { background: #ffc107; }
+    .fill-good { background: #28a745; }
+    .fill-excellent { background: #20c997; }
+
+    .dashboard-header {
+    text-align: center;
 }
-
-.profitability-strip-bar-dashboard {
-    background: #e9ecef;
-    border-radius: 10px;
-    height: 6px;
-    overflow: hidden;
-}
-
-.profitability-strip-fill-dashboard {
-    border-radius: 10px;
-    height: 100%;
-    transition: width 0.5s ease;
-}
-
-/* Цвета для полосы */
-.fill-negative { background: #6c757d; }
-.fill-critical { background: #dc3545; }
-.fill-low { background: #fd7e14; }
-.fill-medium { background: #ffc107; }
-.fill-good { background: #28a745; }
-.fill-excellent { background: #20c997; }
-
-.profit-positive {
-    color: #28a745;
-}
-
-    
 </style>
 
 <div class="admin-dashboard">
@@ -217,42 +233,49 @@
         </div>
 
         <div class="kpi-grid">
+            <!-- Выручка -->
             <div class="kpi-card">
                 <div class="kpi-icon">💰</div>
                 <div class="kpi-value">@Model.TotalRevenue.ToString("N0") BYN</div>
                 <div class="kpi-label">Общая выручка</div>
             </div>
 
+            <!-- Заказы -->
             <div class="kpi-card">
                 <div class="kpi-icon">📦</div>
                 <div class="kpi-value">@Model.TotalOrders</div>
                 <div class="kpi-label">Всего заказов</div>
             </div>
 
+            <!-- Клиенты -->
             <div class="kpi-card">
                 <div class="kpi-icon">👥</div>
                 <div class="kpi-value">@Model.TotalUsers</div>
                 <div class="kpi-label">Зарегистрированных клиентов</div>
             </div>
 
+            <!-- Средний чек -->
             <div class="kpi-card">
                 <div class="kpi-icon">⭐</div>
                 <div class="kpi-value">@Model.AverageOrderValue.ToString("N0") BYN</div>
                 <div class="kpi-label">Средний чек</div>
             </div>
         </div>
-        <!-- Рентабельность (с полосой) -->
+
+        <!-- Карточка рентабельности (отдельно, не в сетке) -->
         @{
             var dashboardProfitPercent = Model.NetProfitPercent;
             var dashboardRoundedPercent = Math.Round(dashboardProfitPercent, 0);
             var dashboardFillWidth = dashboardRoundedPercent < 0 ? 0 : (dashboardRoundedPercent > 100 ? 100 : dashboardRoundedPercent);
         }
 
-        <div class="kpi-card">
+        <div class="kpi-card" style="margin-bottom: 30px;">
             <div class="kpi-icon">📈</div>
-            <div class="kpi-value profit-positive">@dashboardRoundedPercent%</div>
+            <div class="kpi-value @GetProfitabilityTextClass(dashboardRoundedPercent)">
+                @dashboardRoundedPercent%
+            </div>
             <div class="kpi-label">Рентабельность</div>
-    
+            
             <!-- Полоса рентабельности -->
             <div class="profitability-strip-dashboard">
                 <div class="profitability-strip-bar-dashboard">
@@ -262,7 +285,10 @@
                 </div>
             </div>
         </div>
+
+        <!-- ДВЕ КОЛОНКИ -->
         <div class="dashboard-two-columns">
+            <!-- Левый блок: Товары на исходе -->
             <div class="dashboard-card">
                 <div class="card-header">
                     <h3>
@@ -295,6 +321,7 @@
                 </div>
             </div>
 
+            <!-- Правый блок: Новые заказы -->
             <div class="dashboard-card">
                 <div class="card-header">
                     <h3>
@@ -331,6 +358,7 @@
             </div>
         </div>
 
+        <!-- Заказы в обработке более 3 дней -->
         <div class="dashboard-card">
             <div class="card-header">
                 <h3>

@@ -21,6 +21,10 @@ namespace PetShop.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal Price { get; set; }
 
+        [Display(Name = "Закупочная цена")]
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal PurchasePrice { get; set; }
+
         [Display(Name = "Количество на складе")]
         [Range(0, 1000, ErrorMessage = "Количество должно быть от 0 до 1000")]
         public int StockQuantity { get; set; }
@@ -36,6 +40,8 @@ namespace PetShop.Models
 
         [Display(Name = "Бренд")]
         public string Brand { get; set; } = string.Empty;
+
+
 
         // Навигационные свойства
         public virtual Category? Category { get; set; }

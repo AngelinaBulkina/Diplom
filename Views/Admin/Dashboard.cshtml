@@ -5,6 +5,32 @@
     ViewData["Title"] = "Панель администратора";
     Layout = "_Layout";
 }
+@{
+    var profitPercent = Model.NetProfitPercent;
+    var roundedPercent = Math.Round(profitPercent, 0); // Округляем до целого
+    var fillWidth = roundedPercent < 0 ? 0 : (roundedPercent > 100 ? 100 : roundedPercent);
+}
+@functions {
+    public string GetProfitabilityTextClass(decimal percent)
+    {
+        if (percent < 0) return "text-negative";
+        if (percent < 10) return "text-critical";
+        if (percent < 20) return "text-low";
+        if (percent < 30) return "text-medium";
+        if (percent < 50) return "text-good";
+        return "text-excellent";
+    }
+    
+    public string GetProfitabilityFillClass(decimal percent)
+    {
+        if (percent < 0) return "fill-negative";
+        if (percent < 10) return "fill-critical";
+        if (percent < 20) return "fill-low";
+        if (percent < 30) return "fill-medium";
+        if (percent < 50) return "fill-good";
+        return "fill-excellent";
+    }
+}
 
 <style>
     .admin-dashboard {
@@ -197,6 +223,19 @@
                 <div class="kpi-icon">⭐</div>
                 <div class="kpi-value">@Model.AverageOrderValue.ToString("N0") BYN</div>
                 <div class="kpi-label">Средний чек</div>
+            </div>
+        </div>
+        <div class="profitability-strip">
+            <div class="profitability-strip-header">
+                <span class="profitability-label">Рентабельность</span>
+                <span class="profitability-value @GetProfitabilityTextClass(profitPercent)">
+                    @profitPercent.ToString("F1")%
+                </span>
+            </div>
+            <div class="profitability-strip-bar">
+                <div class="profitability-strip-fill @GetProfitabilityFillClass(profitPercent)" 
+                     style="width: @fillWidth%;">
+                </div>
             </div>
         </div>
 

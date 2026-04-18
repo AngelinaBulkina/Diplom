@@ -17,10 +17,17 @@ namespace PetShop.Services
         public async Task<AdminDashboardViewModel> GetDashboardDataAsync()
         {
             var viewModel = new AdminDashboardViewModel();
+
             await LoadKpiDataAsync(viewModel);
-            await LoadLowStockProductAsync(viewModel);
+            await LoadLowStockProductsAsync(viewModel);
             await LoadNewOrdersTodayAsync(viewModel);
             await LoadStaleOrdersAsync(viewModel);
+
+           
+            var financialService = new FinancialService(_context);
+            var financialData = await financialService.GetFinancialDataAsync("all"); 
+            viewModel.NetProfitPercent = financialData.NetProfitPercent;
+
             return viewModel;
         }
 
@@ -44,6 +51,17 @@ namespace PetShop.Services
             {
                 viewModel.AverageOrderValue = 0;
             }
+        }
+
+        private decimal CalculateNetProfitPercent(AdminDashboardViewModel viewModel)
+        {
+            if (viewModel.TotalRevenue == 0) return 0;
+
+            // Примерные расходы для дашборда (упрощённо)
+            var estimatedExpenses = viewModel.TotalRevenue * 0.42m; // 42% расходов
+            var netProfit = viewModel.TotalRevenue - estimatedExpenses;
+
+            return (netProfit / viewModel.TotalRevenue) * 100;
         }
         private async Task LoadDynamicsAsync(AdminDashboardViewModel viewModel)
         {

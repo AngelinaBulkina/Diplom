@@ -16,6 +16,7 @@
         public List<TopProduct> TopProducts { get; set; } // Список топ-5 товаров по количеству продаж
         public List<NewOrder> NewOrdersToday { get; set; }
         public List<StaleOrder> StaleOrders { get; set; }
+        public decimal NetProfitPercent { get; set; }
 
         public class DailyRevenue
         {

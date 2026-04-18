@@ -6,6 +6,18 @@
     Layout = "_Layout";
 }
 
+@functions {
+    public string GetProfitabilityFillClass(decimal percent)
+    {
+        if (percent < 0) return "fill-negative";
+        if (percent < 10) return "fill-critical";
+        if (percent < 20) return "fill-low";
+        if (percent < 30) return "fill-medium";
+        if (percent < 50) return "fill-good";
+        return "fill-excellent";
+    }
+}
+
 <style>
     .admin-dashboard {
         padding: 20px 0;
@@ -158,6 +170,36 @@
         font-size: 12px;
         color: #856404;
     }
+    /* Полоса рентабельности в дашборде */
+.profitability-strip-dashboard {
+    margin-top: 15px;
+    padding-top: 10px;
+}
+
+.profitability-strip-bar-dashboard {
+    background: #e9ecef;
+    border-radius: 10px;
+    height: 6px;
+    overflow: hidden;
+}
+
+.profitability-strip-fill-dashboard {
+    border-radius: 10px;
+    height: 100%;
+    transition: width 0.5s ease;
+}
+
+/* Цвета для полосы */
+.fill-negative { background: #6c757d; }
+.fill-critical { background: #dc3545; }
+.fill-low { background: #fd7e14; }
+.fill-medium { background: #ffc107; }
+.fill-good { background: #28a745; }
+.fill-excellent { background: #20c997; }
+
+.profit-positive {
+    color: #28a745;
+}
 
     
 </style>
@@ -199,7 +241,27 @@
                 <div class="kpi-label">Средний чек</div>
             </div>
         </div>
+        <!-- Рентабельность (с полосой) -->
+        @{
+            var dashboardProfitPercent = Model.NetProfitPercent;
+            var dashboardRoundedPercent = Math.Round(dashboardProfitPercent, 0);
+            var dashboardFillWidth = dashboardRoundedPercent < 0 ? 0 : (dashboardRoundedPercent > 100 ? 100 : dashboardRoundedPercent);
+        }
 
+        <div class="kpi-card">
+            <div class="kpi-icon">📈</div>
+            <div class="kpi-value profit-positive">@dashboardRoundedPercent%</div>
+            <div class="kpi-label">Рентабельность</div>
+    
+            <!-- Полоса рентабельности -->
+            <div class="profitability-strip-dashboard">
+                <div class="profitability-strip-bar-dashboard">
+                    <div class="profitability-strip-fill-dashboard @GetProfitabilityFillClass(dashboardRoundedPercent)" 
+                         style="width: @dashboardFillWidth%;">
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="dashboard-two-columns">
             <div class="dashboard-card">
                 <div class="card-header">

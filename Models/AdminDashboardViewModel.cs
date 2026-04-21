@@ -3,6 +3,7 @@
     public class AdminDashboardViewModel
     {
         public decimal TotalRevenue {  get; set; } //общая выручка
+        public int TotalProducts { get; set; }
         public int TotalOrders { get; set; } //общее кол-во заказов
         public int TotalUsers { get; set; } //общее кол-во зарег пользователей
         public decimal AverageOrderValue { get; set; } //средний чек

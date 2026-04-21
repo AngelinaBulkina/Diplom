@@ -8,10 +8,12 @@ namespace PetShop.Services
     public class AdminService
     {
         private readonly PetShopDbContext _context;
+        private readonly FinancialService _financialService;
 
-        public AdminService(PetShopDbContext context)
+        public AdminService(PetShopDbContext context, FinancialService financialService)
         {
             _context = context;
+            _financialService = financialService;
         }
 
         public async Task<AdminDashboardViewModel> GetDashboardDataAsync()
@@ -23,9 +25,8 @@ namespace PetShop.Services
             await LoadNewOrdersTodayAsync(viewModel);
             await LoadStaleOrdersAsync(viewModel);
 
-           
-            var financialService = new FinancialService(_context);
-            var financialData = await financialService.GetFinancialDataAsync("all"); 
+            // Получаем рентабельность через FinancialService
+            var financialData = await _financialService.GetFinancialDataAsync("all");
             viewModel.NetProfitPercent = financialData.NetProfitPercent;
 
             return viewModel;
@@ -36,6 +37,7 @@ namespace PetShop.Services
             viewModel.TotalRevenue = await _context.Orders
                 .Where(o => o.Status != "Отменен")
                 .SumAsync(o => o.TotalAmount);
+            viewModel.TotalProducts = await _context.Products.CountAsync();
 
             viewModel.TotalOrders = await _context.Orders
                 .Where(o => o.Status != "Отменен")
@@ -57,33 +59,29 @@ namespace PetShop.Services
         {
             if (viewModel.TotalRevenue == 0) return 0;
 
-            // Примерные расходы для дашборда (упрощённо)
-            var estimatedExpenses = viewModel.TotalRevenue * 0.42m; // 42% расходов
+            var estimatedExpenses = viewModel.TotalRevenue * 0.42m;
             var netProfit = viewModel.TotalRevenue - estimatedExpenses;
 
             return (netProfit / viewModel.TotalRevenue) * 100;
         }
+
         private async Task LoadDynamicsAsync(AdminDashboardViewModel viewModel)
         {
-            
             var today = DateTime.Now.Date;
-            var currentPeriodStart = today.AddDays(-30);      // начало 30 дней назад
-            var previousPeriodStart = today.AddDays(-60);     // начало предыдущего 60 дней назад
-            var previousPeriodEnd = currentPeriodStart.AddDays(-1);  // конец предыдущего: день перед началом текущего
+            var currentPeriodStart = today.AddDays(-30);
+            var previousPeriodStart = today.AddDays(-60);
+            var previousPeriodEnd = currentPeriodStart.AddDays(-1);
 
-            // Выручка за последние 30 дней
             var currentRevenue = await _context.Orders
                 .Where(o => o.OrderDate >= currentPeriodStart && o.Status != "Отменен")
                 .SumAsync(o => o.TotalAmount);
 
-            // Выручка за предыдущие 30 дней
             var previousRevenue = await _context.Orders
                 .Where(o => o.OrderDate >= previousPeriodStart && o.OrderDate <= previousPeriodEnd && o.Status != "Отменен")
                 .SumAsync(o => o.TotalAmount);
 
             viewModel.RevenueChange = CalculatePercentageChange(previousRevenue, currentRevenue);
 
-            // количество заказов
             var currentOrders = await _context.Orders
                 .Where(o => o.OrderDate >= currentPeriodStart && o.Status != "Отменен")
                 .CountAsync();
@@ -94,13 +92,11 @@ namespace PetShop.Services
 
             viewModel.OrdersChange = CalculatePercentageChange(previousOrders, currentOrders);
 
-            // средний чек
             decimal currentAvgOrder = currentOrders > 0 ? currentRevenue / currentOrders : 0;
             decimal previousAvgOrder = previousOrders > 0 ? previousRevenue / previousOrders : 0;
             viewModel.AverageOrderChange = CalculatePercentageChange(previousAvgOrder, currentAvgOrder);
         }
 
-       
         private decimal CalculatePercentageChange(decimal previousValue, decimal currentValue)
         {
             if (previousValue == 0)
@@ -117,7 +113,6 @@ namespace PetShop.Services
             return (int)Math.Round(((currentValue - previousValue) / (double)previousValue) * 100);
         }
 
-
         private async Task LoadDailyRevenueAsync(AdminDashboardViewModel viewModel)
         {
             var startDate = DateTime.Now.Date.AddDays(-30);
@@ -125,7 +120,7 @@ namespace PetShop.Services
 
             var dailyData = await _context.Orders
                 .Where(o => o.OrderDate >= startDate && o.OrderDate <= endDate && o.Status != "Отменен")
-                .GroupBy(o => o.OrderDate.Date) 
+                .GroupBy(o => o.OrderDate.Date)
                 .Select(g => new DailyRevenue
                 {
                     Date = g.Key,
@@ -143,7 +138,7 @@ namespace PetShop.Services
                 allDays.Add(new DailyRevenue
                 {
                     Date = date,
-                    Revenue = existing?.Revenue ?? 0  
+                    Revenue = existing?.Revenue ?? 0
                 });
             }
 
@@ -197,32 +192,34 @@ namespace PetShop.Services
                 System.Diagnostics.Debug.WriteLine($"Ошибка: {ex.Message}");
             }
         }
+
         private string GetStatusColor(string status)
         {
             return status switch
             {
-                "Принят" => "#FFC107",      // жёлтый
-                "Сформирован" => "#17A2B8",  // голубой
-                "Готов к выдаче" => "#28A745", // зелёный
-                "Выполнен" => "#007BFF",     // синий
-                "Отменен" => "#DC3545",      // красный
-                "Не указан" => "#6C757D",    // серый
-                _ => "#6C757D"               // серый для всех остальных
+                "Принят" => "#FFC107",
+                "Сформирован" => "#17A2B8",
+                "Готов к выдаче" => "#28A745",
+                "Выполнен" => "#007BFF",
+                "Отменен" => "#DC3545",
+                "Не указан" => "#6C757D",
+                _ => "#6C757D"
             };
         }
+
         private async Task LoadTopProductsAsync(AdminDashboardViewModel viewModel)
         {
             var topProducts = await _context.OrderItems
-                .Include(oi => oi.Product)  
-                .GroupBy(oi => oi.Product.Name)  
+                .Include(oi => oi.Product)
+                .GroupBy(oi => oi.Product.Name)
                 .Select(g => new TopProduct
                 {
                     ProductName = g.Key,
-                    TotalQuantity = g.Sum(oi => oi.Quantity),  
-                    TotalRevenue = g.Sum(oi => oi.Quantity * oi.Price)  
+                    TotalQuantity = g.Sum(oi => oi.Quantity),
+                    TotalRevenue = g.Sum(oi => oi.Quantity * oi.Price)
                 })
                 .OrderByDescending(tp => tp.TotalQuantity)
-                .Take(5) 
+                .Take(5)
                 .ToListAsync();
 
             viewModel.TopProducts = topProducts;

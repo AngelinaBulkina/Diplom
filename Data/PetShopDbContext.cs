@@ -16,6 +16,7 @@ namespace PetShop.Data
         public DbSet<OrderItem> OrderItems { get; set; }
 
         public DbSet<LoginAttempt> LoginAttempts { get; set; }
+        public DbSet<BusinessSetting> BusinessSettings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

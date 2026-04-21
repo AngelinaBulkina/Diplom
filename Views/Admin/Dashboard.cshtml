@@ -233,16 +233,15 @@
         </div>
 
         <div class="kpi-grid">
-            <!-- Выручка -->
             <div class="kpi-card">
-                <div class="kpi-icon">💰</div>
-                <div class="kpi-value">@Model.TotalRevenue.ToString("N0") BYN</div>
-                <div class="kpi-label">Общая выручка</div>
+                <div class="kpi-icon">📦</div>
+                <div class="kpi-value">@Model.TotalProducts.ToString("N0")</div>
+                <div class="kpi-label">Товаров в каталоге</div>
             </div>
 
             <!-- Заказы -->
             <div class="kpi-card">
-                <div class="kpi-icon">📦</div>
+                <div class="kpi-icon">📋</div>
                 <div class="kpi-value">@Model.TotalOrders</div>
                 <div class="kpi-label">Всего заказов</div>
             </div>

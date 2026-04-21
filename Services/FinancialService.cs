@@ -7,21 +7,20 @@ namespace PetShop.Services
     public class FinancialService
     {
         private readonly PetShopDbContext _context;
-
-        private const decimal ACQUIRING_PERCENT = 2m;
-        private const decimal TAX_PERCENT = 6m;
-        private const decimal FREE_DELIVERY_THRESHOLD = 100m;
-        private const decimal DELIVERY_COST = 7m;
-        private const decimal FIXED_COSTS_PER_MONTH = 3000m;
+        private readonly BusinessSettingsService _settingsService;
         private static readonly DateTime START_DATE = new DateTime(2025, 12, 1);
 
-        public FinancialService(PetShopDbContext context)
+        public FinancialService(PetShopDbContext context, BusinessSettingsService settingsService)
         {
             _context = context;
+            _settingsService = settingsService;
         }
 
         public async Task<FinancialViewModel> GetFinancialDataAsync(string period = "month", DateTime? customStart = null, DateTime? customEnd = null)
         {
+            // Загружаем настройки из БД
+            var settings = await _settingsService.LoadSettingsAsync();
+
             var (startDate, endDate) = GetDateRange(period, customStart, customEnd);
             var viewModel = new FinancialViewModel
             {
@@ -37,9 +36,9 @@ namespace PetShop.Services
                 .ToListAsync();
 
             CalculateRevenueAndCosts(viewModel, orders);
-            CalculateExpenses(viewModel, orders, startDate, endDate);
+            await CalculateExpensesAsync(viewModel, orders, startDate, endDate, settings);
             CalculateProfit(viewModel);
-            LoadDailyProfits(viewModel, orders);
+            await LoadDailyProfitsAsync(viewModel, orders, settings);
             LoadTopProducts(viewModel, orders);
 
             return viewModel;
@@ -79,7 +78,6 @@ namespace PetShop.Services
                     break;
             }
 
-            // Если startDate получился раньше даты начала работы магазина — исправляем
             if (startDate < START_DATE)
             {
                 startDate = START_DATE;
@@ -92,6 +90,7 @@ namespace PetShop.Services
         {
             return GetDateRange(period, customStart, customEnd);
         }
+
         private void CalculateRevenueAndCosts(FinancialViewModel viewModel, List<Order> orders)
         {
             viewModel.TotalRevenue = orders.Sum(o => o.TotalAmount);
@@ -112,23 +111,29 @@ namespace PetShop.Services
                 ? (viewModel.GrossProfit / viewModel.TotalRevenue) * 100 : 0;
         }
 
-        private void CalculateExpenses(FinancialViewModel viewModel, List<Order> orders, DateTime startDate, DateTime endDate)
+        private async Task CalculateExpensesAsync(FinancialViewModel viewModel, List<Order> orders, DateTime startDate, DateTime endDate, BusinessSettingsViewModel settings)
         {
             var daysInPeriod = (endDate - startDate).Days + 1;
             var monthsInPeriod = daysInPeriod / 30.0m;
+
+            // Постоянные расходы в месяц (из настроек)
+            var monthlyFixedCosts = settings.WarehouseRent + settings.AdminSalary +
+                                     settings.WarehouseSalary + settings.DeliveryBaseSalary +
+                                     settings.HostingInternet + settings.Advertising +
+                                     settings.Phone + settings.Unexpected;
 
             // Доставка
             var deliveryExpenses = new DeliveryExpenses();
             foreach (var order in orders)
             {
-                if (order.TotalAmount >= FREE_DELIVERY_THRESHOLD)
+                if (order.TotalAmount >= settings.FreeDeliveryThreshold)
                 {
                     deliveryExpenses.FreeDeliveriesCount++;
                 }
                 else
                 {
                     deliveryExpenses.PaidDeliveriesCount++;
-                    deliveryExpenses.PaidDeliveriesTotal += DELIVERY_COST;
+                    deliveryExpenses.PaidDeliveriesTotal += settings.DeliveryCost;
                 }
             }
             viewModel.DeliveryExpenses = deliveryExpenses;
@@ -147,17 +152,17 @@ namespace PetShop.Services
             viewModel.PackagingExpenses = packagingExpenses;
 
             // Эквайринг
-            viewModel.AcquiringCost = viewModel.TotalRevenue * (ACQUIRING_PERCENT / 100);
+            viewModel.AcquiringCost = viewModel.TotalRevenue * (settings.AcquiringPercent / 100);
 
-            // Постоянные расходы
+            // Постоянные расходы (пропорционально периоду)
             var fixedExpenses = new FixedExpenses();
-            fixedExpenses.WarehouseRent = fixedExpenses.WarehouseRent * (decimal)monthsInPeriod;
-            fixedExpenses.AdminSalary = fixedExpenses.AdminSalary * (decimal)monthsInPeriod;
-            fixedExpenses.WarehouseSalary = fixedExpenses.WarehouseSalary * (decimal)monthsInPeriod;
-            fixedExpenses.DeliveryBaseSalary = fixedExpenses.DeliveryBaseSalary * (decimal)monthsInPeriod;
-            fixedExpenses.HostingInternet = fixedExpenses.HostingInternet * (decimal)monthsInPeriod;
-            fixedExpenses.Advertising = fixedExpenses.Advertising * (decimal)monthsInPeriod;
-            fixedExpenses.Phone = fixedExpenses.Phone * (decimal)monthsInPeriod;
+            fixedExpenses.WarehouseRent = settings.WarehouseRent * (decimal)monthsInPeriod;
+            fixedExpenses.AdminSalary = settings.AdminSalary * (decimal)monthsInPeriod;
+            fixedExpenses.WarehouseSalary = settings.WarehouseSalary * (decimal)monthsInPeriod;
+            fixedExpenses.DeliveryBaseSalary = settings.DeliveryBaseSalary * (decimal)monthsInPeriod;
+            fixedExpenses.HostingInternet = settings.HostingInternet * (decimal)monthsInPeriod;
+            fixedExpenses.Advertising = settings.Advertising * (decimal)monthsInPeriod;
+            fixedExpenses.Phone = settings.Phone * (decimal)monthsInPeriod;
             viewModel.FixedExpenses = fixedExpenses;
 
             // Разовые расходы
@@ -168,10 +173,15 @@ namespace PetShop.Services
             viewModel.OneTimeExpenses = oneTimeExpenses;
 
             // Налог
-            viewModel.TaxCost = viewModel.TotalRevenue * (TAX_PERCENT / 100);
+            viewModel.TaxCost = viewModel.TotalRevenue * (settings.TaxPercent / 100);
 
             // Общая сумма расходов
-            viewModel.TotalExpenses = viewModel.DeliveryExpenses.Total + viewModel.PackagingExpenses.Total +
+            viewModel.TotalExpenses = viewModel.DeliveryExpenses.Total +
+                                       (viewModel.PackagingExpenses.Count1 * settings.Packaging1 +
+                                        viewModel.PackagingExpenses.Count2_3 * settings.Packaging2_3 +
+                                        viewModel.PackagingExpenses.Count4_5 * settings.Packaging4_5 +
+                                        viewModel.PackagingExpenses.Count6_10 * settings.Packaging6_10 +
+                                        viewModel.PackagingExpenses.Count11Plus * settings.Packaging11Plus) +
                                        viewModel.AcquiringCost + viewModel.FixedExpenses.Total +
                                        viewModel.OneTimeExpenses.Total + viewModel.TaxCost;
         }
@@ -183,7 +193,7 @@ namespace PetShop.Services
                 ? (viewModel.NetProfit / viewModel.TotalRevenue) * 100 : 0;
         }
 
-        private void LoadDailyProfits(FinancialViewModel viewModel, List<Order> orders)
+        private async Task LoadDailyProfitsAsync(FinancialViewModel viewModel, List<Order> orders, BusinessSettingsViewModel settings)
         {
             var dailyData = orders
                 .GroupBy(o => o.OrderDate.Date)
@@ -191,7 +201,7 @@ namespace PetShop.Services
                 {
                     Date = g.Key,
                     Revenue = g.Sum(o => o.TotalAmount),
-                    Profit = CalculateDailyProfit(g.ToList())
+                    Profit = CalculateDailyProfit(g.ToList(), settings)
                 })
                 .OrderBy(d => d.Date)
                 .ToList();
@@ -199,7 +209,7 @@ namespace PetShop.Services
             viewModel.DailyProfits = dailyData;
         }
 
-        private decimal CalculateDailyProfit(List<Order> dailyOrders)
+        private decimal CalculateDailyProfit(List<Order> dailyOrders, BusinessSettingsViewModel settings)
         {
             var dailyRevenue = dailyOrders.Sum(o => o.TotalAmount);
 
@@ -219,34 +229,34 @@ namespace PetShop.Services
             decimal dailyPackaging = 0;
             foreach (var order in dailyOrders)
             {
-                if (order.TotalAmount < FREE_DELIVERY_THRESHOLD)
+                if (order.TotalAmount < settings.FreeDeliveryThreshold)
                 {
-                    dailyDelivery += DELIVERY_COST;
+                    dailyDelivery += settings.DeliveryCost;
                 }
 
                 var itemsCount = order.OrderItems.Sum(oi => oi.Quantity);
-                dailyPackaging += GetPackagingCost(itemsCount) / 100m;
+                if (itemsCount == 1) dailyPackaging += settings.Packaging1;
+                else if (itemsCount <= 3) dailyPackaging += settings.Packaging2_3;
+                else if (itemsCount <= 5) dailyPackaging += settings.Packaging4_5;
+                else if (itemsCount <= 10) dailyPackaging += settings.Packaging6_10;
+                else dailyPackaging += settings.Packaging11Plus;
             }
 
-            var dailyAcquiring = dailyRevenue * (ACQUIRING_PERCENT / 100);
+            var dailyAcquiring = dailyRevenue * (settings.AcquiringPercent / 100);
+
+            var monthlyFixedCosts = settings.WarehouseRent + settings.AdminSalary +
+                                     settings.WarehouseSalary + settings.DeliveryBaseSalary +
+                                     settings.HostingInternet + settings.Advertising +
+                                     settings.Phone + settings.Unexpected;
+
             var daysInPeriod = 1;
             var monthsInPeriod = daysInPeriod / 30.0m;
-
-            var fixedPerDay = FIXED_COSTS_PER_MONTH * (decimal)monthsInPeriod / daysInPeriod;
-            var taxPerDay = dailyRevenue * (TAX_PERCENT / 100);
+            var fixedPerDay = monthlyFixedCosts * (decimal)monthsInPeriod / daysInPeriod;
+            var taxPerDay = dailyRevenue * (settings.TaxPercent / 100);
 
             var dailyTotalExpenses = dailyCost + dailyDelivery + dailyPackaging + dailyAcquiring + fixedPerDay + taxPerDay;
 
             return dailyRevenue - dailyTotalExpenses;
-        }
-
-        private int GetPackagingCost(int itemsCount)
-        {
-            if (itemsCount == 1) return 100;
-            if (itemsCount <= 3) return 150;
-            if (itemsCount <= 5) return 200;
-            if (itemsCount <= 10) return 300;
-            return 500;
         }
 
         private void LoadTopProducts(FinancialViewModel viewModel, List<Order> orders)

@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using OfficeOpenXml;
 using PetShop.Data;
+using PetShop.Models;
 using PetShop.Models.Catalog;
 using PetShop.Services;
 
@@ -212,6 +214,153 @@ namespace PetShop.Controllers
             await _context.SaveChangesAsync();
 
             return Json(new { success = true, message = "Обновлено успешно" });
+        }
+
+        /// <summary>
+        /// Экспорт товаров в CSV (совместимый с Excel)
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> ExportProducts()
+        {
+            var products = await _context.Products
+                .Include(p => p.Category)
+                .ToListAsync();
+
+            var sb = new System.Text.StringBuilder();
+
+            // Заголовки
+            sb.AppendLine("ID;Название;Описание;Цена;Закупочная цена;Остаток;Категория;Тип животного;Бренд");
+
+            // Данные
+            foreach (var p in products)
+            {
+                sb.AppendLine($"{p.ProductID};{EscapeCsv(p.Name)};{EscapeCsv(p.Description)};{p.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)};{p.PurchasePrice.ToString(System.Globalization.CultureInfo.InvariantCulture)};{p.StockQuantity};{EscapeCsv(p.Category?.Name ?? "")};{p.AnimalType};{EscapeCsv(p.Brand)}");
+            }
+
+            // Добавляем BOM (Byte Order Mark) для правильного распознавания UTF-8 в Excel
+            var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+            var bom = System.Text.Encoding.UTF8.GetPreamble();
+            var result = bom.Concat(bytes).ToArray();
+
+            var fileName = $"Товары_{DateTime.Now:yyyy-MM-dd_HH-mm}.csv";
+
+            return File(result, "text/csv", fileName);
+        }
+
+        private string EscapeCsv(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            if (value.Contains(";") || value.Contains("\"") || value.Contains("\n"))
+            {
+                return "\"" + value.Replace("\"", "\"\"") + "\"";
+            }
+            return value;
+        }
+
+        /// <summary>
+        /// Импорт товаров из CSV
+        /// </summary>
+        [HttpPost]
+        public async Task<IActionResult> ImportProducts(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                TempData["ImportError"] = "Пожалуйста, выберите файл";
+                return RedirectToAction("Index");
+            }
+
+            int successCount = 0;
+            int errorCount = 0;
+            var errors = new List<string>();
+
+            using var reader = new StreamReader(file.OpenReadStream(), System.Text.Encoding.UTF8);
+            // Пропускаем заголовок
+            var header = await reader.ReadLineAsync();
+
+            while (!reader.EndOfStream)
+            {
+                var line = await reader.ReadLineAsync();
+                if (string.IsNullOrWhiteSpace(line)) continue;
+
+                try
+                {
+                    var values = ParseCsvLine(line);
+                    if (values.Length < 9) continue;
+
+                    var categoryName = values[6]?.Trim();
+                    var category = await _context.Categories.FirstOrDefaultAsync(c => c.Name == categoryName);
+
+                    // Преобразование цен (замена запятой на точку)
+                    var priceStr = values[3]?.Trim().Replace(',', '.');
+                    var purchasePriceStr = values[4]?.Trim().Replace(',', '.');
+
+                    var product = new Product
+                    {
+                        Name = values[1]?.Trim() ?? "",
+                        Description = values[2]?.Trim() ?? "",
+                        Price = decimal.TryParse(priceStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var price) ? price : 0,
+                        PurchasePrice = decimal.TryParse(purchasePriceStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var purchasePrice) ? purchasePrice : 0,
+                        StockQuantity = int.TryParse(values[5], out var stock) ? stock : 0,
+                        CategoryID = category?.CategoryID ?? 0,
+                        AnimalType = values[7]?.Trim() ?? "Собака",
+                        Brand = values[8]?.Trim() ?? ""
+                    };
+
+                    _context.Products.Add(product);
+                    await _context.SaveChangesAsync();
+                    successCount++;
+                }
+                catch (Exception ex)
+                {
+                    errorCount++;
+                    errors.Add($"Ошибка в строке: {ex.Message}");
+                }
+            }
+
+            TempData["ImportSuccess"] = $"Импортировано: {successCount} товаров. Ошибок: {errorCount}";
+            if (errorCount > 0)
+            {
+                TempData["ImportErrors"] = string.Join("; ", errors.Take(10));
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        private string[] ParseCsvLine(string line)
+        {
+            var result = new List<string>();
+            var inQuotes = false;
+            var currentField = new System.Text.StringBuilder();
+
+            for (int i = 0; i < line.Length; i++)
+            {
+                var c = line[i];
+
+                if (c == '"')
+                {
+                    if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        currentField.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        inQuotes = !inQuotes;
+                    }
+                }
+                else if (c == ';' && !inQuotes)
+                {
+                    result.Add(currentField.ToString());
+                    currentField.Clear();
+                }
+                else
+                {
+                    currentField.Append(c);
+                }
+            }
+            result.Add(currentField.ToString());
+
+            return result.ToArray();
         }
     }
 

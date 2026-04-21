@@ -8,6 +8,7 @@
     var products = ViewBag.Products as List<ProductCatalogItem> ?? new List<ProductCatalogItem>();
 }
 
+
 <style>
     .catalog-page {
         padding: 20px;
@@ -508,12 +509,12 @@
             border-radius: 8px;
         }
 
-    .bi-chevron-right, .bi-chevron-down {
+    .bi-chevron-right .bi-chevron-down {
         transition: transform 0.2s ease;
     }
 
     /* Отступы для вложенных блоков */
-    #fixedCostsDetails .calculator-row {
+    .fixedCostsDetails .calculator-row {
         padding-left: 20px;
     }
     @@media (max-width: 768px) {
@@ -535,6 +536,19 @@
 <div class="catalog-page">
     <div class="container-fluid">
         <div class="page-header">
+            @if (TempData["ImportSuccess"] != null)
+            {
+                <div class="alert alert-success" style="background: #d4edda; color: #155724; padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+                    @TempData["ImportSuccess"]
+                </div>
+            }
+
+            @if (TempData["ImportError"] != null)
+            {
+                <div class="alert alert-danger" style="background: #f8d7da; color: #721c24; padding: 12px; border-radius: 8px; margin-bottom: 20px;">
+                    @TempData["ImportError"]
+                </div>
+            }
             <h1 class="page-title">📦 Товары и категории</h1>
             <p class="page-subtitle">Управление товарами и категориями</p>
         </div>
@@ -642,9 +656,17 @@
         <div class="products-card">
             <div class="table-header">
                 <h3><i class="bi bi-box-seam"></i> Товары <span id="productsCounter">@products.Count</span></h3>
-                <a href="/Products/Create" class="add-btn">
-                    <i class="bi bi-plus-circle"></i> Добавить товар
-                </a>
+                <div style="display: flex; gap: 10px; margin-left: auto;">
+                    <a href="@Url.Action("ExportProducts")" class="add-btn" style="background: #17a2b8;">
+                        <i class="bi bi-download"></i> Экспорт
+                    </a>
+                    <button id="importBtn" class="add-btn" style="background: #6c757d;">
+                        <i class="bi bi-upload"></i> Импорт
+                    </button>
+                    <a href="/Products/Create" class="add-btn">
+                        <i class="bi bi-plus-circle"></i> Добавить товар
+                    </a>
+                </div>
             </div>
     
             <div style="overflow-x: auto;">
@@ -744,7 +766,10 @@
         </div>
     </div>
 </div>
-
+<!-- Форма для импорта (скрытая) -->
+<form id="importForm" asp-action="ImportProducts" method="post" enctype="multipart/form-data" style="display: none;">
+    <input type="file" id="importFile" name="file" accept=".xlsx" />
+</form>
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script>
@@ -1133,6 +1158,25 @@
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
+        }
+
+                // === ИМПОРТ/ЭКСПОРТ ===
+        const importBtn = document.getElementById('importBtn');
+        const importFile = document.getElementById('importFile');
+        const importForm = document.getElementById('importForm');
+
+        if (importBtn) {
+            importBtn.addEventListener('click', () => {
+                importFile.click();
+            });
+        }
+
+        if (importFile) {
+            importFile.addEventListener('change', () => {
+                if (importFile.files.length > 0) {
+                    importForm.submit();
+                }
+            });
         }
     </script>
 }

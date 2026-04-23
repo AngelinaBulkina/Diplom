@@ -6,6 +6,16 @@ using OfficeOpenXml;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Настройка Kestrel для доступа по локальному IP
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.ListenAnyIP(7109);  // HTTP
+    options.ListenAnyIP(7108, listenOptions =>
+    {
+        listenOptions.UseHttps(); // HTTPS (потребуется сертификат)
+    });
+});
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
@@ -19,6 +29,8 @@ builder.Services.AddScoped<BusinessSettingsService>();
 builder.Services.AddScoped<FinancialService>();
 builder.Services.AddScoped<AdminService>();
 builder.Services.AddScoped<CatalogService>();
+builder.Services.AddScoped<ClientService>();
+builder.Services.AddScoped<EmailService>();
 
 
 builder.Services.AddDistributedMemoryCache();

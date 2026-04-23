@@ -36,6 +36,8 @@ namespace PetShop.Controllers
             {
                 return RedirectToAction("Login", "Account");
             }
+            var businessSettings = await _businessSettingsService.LoadSettingsAsync();
+            ViewBag.DeliveryCost = businessSettings.DeliveryCost;
 
             var viewModel = await _financialService.GetFinancialDataAsync(period, customStart, customEnd);
             var (startDate, endDate) = _financialService.GetDateRangeForDisplay(period, customStart, customEnd);

@@ -1,0 +1,334 @@
+﻿@using PetShop.Models
+@model List<ClientOrderHistory>
+
+@{
+    ViewData["Title"] = "История заказов клиента";
+    Layout = "_Layout";
+    var client = ViewBag.Client as ClientViewModel;
+}
+
+<style>
+    .details-page {
+        padding: 20px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #007bff;
+        text-decoration: none;
+        margin-bottom: 20px;
+    }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+    .client-card {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    .client-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .client-name {
+        font-size: 24px;
+        margin: 0;
+    }
+
+    .client-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-top: 15px;
+    }
+
+    .client-stat {
+        text-align: center;
+    }
+
+    .client-stat-value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #4CAF50;
+    }
+
+    .client-stat-label {
+        font-size: 13px;
+        color: #666;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .info-item {
+        display: flex;
+        gap: 10px;
+    }
+
+    .info-label {
+        font-weight: bold;
+        color: #666;
+        width: 100px;
+    }
+
+    .info-value {
+        color: #333;
+    }
+
+    .orders-title {
+        font-size: 20px;
+        margin-bottom: 20px;
+    }
+
+    .order-card {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    .order-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .order-number {
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    .order-date {
+        color: #666;
+    }
+
+    .order-status {
+        background: #d4edda;
+        color: #155724;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .order-total {
+        font-size: 18px;
+        font-weight: bold;
+        color: #4CAF50;
+    }
+
+    .items-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+        .items-table th,
+        .items-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .items-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+    .no-orders {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+    }
+
+    @@media (max-width: 768px) {
+        .client-stats
+
+    {
+        grid-template-columns: 1fr;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .order-header {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    .items-table {
+        display: block;
+        overflow-x: auto;
+    }
+
+    }
+</style>
+
+<div class="details-page">
+    <a asp-action="Index" class="back-link">
+        <i class="bi bi-arrow-left"></i> Назад к списку клиентов
+    </a>
+
+    @if (client != null)
+    {
+        <div class="client-card">
+            <div class="client-header">
+                <h2 class="client-name">@client.FullName</h2>
+                <button id="sendToClientBtn" class="export-btn" style="background: #4CAF50; padding: 8px 16px; border-radius: 8px; color: white; border: none; cursor: pointer;">
+                    <i class="bi bi-envelope-paper"></i> Отправить рассылку
+                </button>
+            </div>
+
+            <div class="client-stats">
+                <div class="client-stat">
+                    <div class="client-stat-value">@client.OrdersCount</div>
+                    <div class="client-stat-label">Всего заказов</div>
+                </div>
+                <div class="client-stat">
+                    <div class="client-stat-value">@client.TotalSpent.ToString("N0") BYN</div>
+                    <div class="client-stat-label">Общая сумма</div>
+                </div>
+                <div class="client-stat">
+                    <div class="client-stat-value">@client.DaysSinceLastOrder</div>
+                    <div class="client-stat-label">Дней с последнего заказа</div>
+                </div>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value">@client.Email</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Телефон:</span>
+                    <span class="info-value">@client.Phone</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Адрес:</span>
+                    <span class="info-value">@client.Address</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Последний заказ:</span>
+                    <span class="info-value">@(client.LastOrderDate?.ToString("dd.MM.yyyy") ?? "—")</span>
+                </div>
+            </div>
+        </div>
+    }
+
+    <h3 class="orders-title">📋 История заказов</h3>
+
+    @if (Model.Any())
+    {
+        foreach (var order in Model)
+        {
+            <div class="order-card">
+                <div class="order-header">
+                    <div>
+                        <span class="order-number">Заказ #@order.OrderId</span>
+                        <span class="order-date"> от @order.OrderDate.ToString("dd.MM.yyyy HH:mm")</span>
+                    </div>
+                    <div>
+                        <span class="order-status">@order.Status</span>
+                        <span class="order-total" style="margin-left: 15px;">@order.TotalAmount.ToString("N0") BYN</span>
+                    </div>
+                </div>
+
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th>Товар</th>
+                            <th>Количество</th>
+                            <th>Цена</th>
+                            <th>Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in order.Items)
+                        {
+                            <tr>
+                                <td>@item.ProductName</td>
+                                <td>@item.Quantity шт.</td>
+                                <td>@item.Price.ToString("N2") BYN</td>
+                                <td>@item.Total.ToString("N2") BYN</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr style="background: #f8f9fa; font-weight: bold;">
+                            <td colspan="3" style="text-align: right;">Итого:</td>
+                            <td>@order.TotalAmount.ToString("N0") BYN</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="no-orders">
+            <i class="bi bi-bag-x" style="font-size: 48px; color: #ccc;"></i>
+            <p>У клиента нет выполненных заказов</p>
+        </div>
+    }
+    @section Scripts {
+    <script>
+        document.getElementById('sendToClientBtn')?.addEventListener('click', async function() {
+            const email = '@client.Email';
+            const name = '@client.FullName';
+            
+            if (!confirm(`Отправить рассылку клиенту ${name} (${email})?`)) return;
+            
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Отправка...';
+            
+            try {
+                const response = await fetch('/Clients/SendNewsletterToClient', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, name: name })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`Рассылка успешно отправлена клиенту ${name}`);
+                } else {
+                    alert(`Ошибка: ${result.message}`);
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                alert('Ошибка при отправке');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-envelope-paper"></i> Отправить рассылку';
+            }
+        });
+    </script>
+}
+</div>

@@ -148,13 +148,13 @@ namespace PetShop.Services
         private async Task LoadLowStockProductAsync(AdminDashboardViewModel viewModel)
         {
             var lowStock = await _context.Products
-                .Where(p => p.StockQuantity < 5 && p.StockQuantity > 0)
+                .Where(p => p.StockQuantity < 10)
                 .Select(p => new LowStockProduct
                 {
                     ProductId = p.ProductID,
                     ProductName = p.Name,
                     StockQuantity = p.StockQuantity,
-                    Criticality = p.StockQuantity <= 2 ? "critical" : "low"
+                    Criticality = p.StockQuantity <= 5 ? "critical" : "low"
                 })
                 .OrderBy(p => p.StockQuantity)
                 .ToListAsync();

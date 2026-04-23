@@ -25,6 +25,14 @@ namespace PetShop.Models
         [Display(Name = "Адрес доставки")]
         public string ShippingAddress { get; set; } = string.Empty;
 
+        [Display(Name = "Стоимость доставки")]
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal DeliveryCost { get; set; }
+
+        [Display(Name = "Стоимость упаковки")]
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal PackagingCost { get; set; }
+
         // Навигационные свойства
         public virtual User? User { get; set; }
         public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();

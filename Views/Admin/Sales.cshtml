@@ -678,9 +678,18 @@
                 <div class="expense-category">
                     <div class="expense-category-title">🚚 Доставка</div>
                     <div class="expense-subitems">
-                        <div class="expense-row"><span class="expense-label">Бесплатная доставка (от 100 BYN)</span><span class="expense-amount">@(Model.DeliveryExpenses?.FreeDeliveriesCount ?? 0) заказов</span></div>
-                        <div class="expense-row"><span class="expense-label">Платная доставка (7 BYN/заказ)</span><span class="expense-amount">@(Model.DeliveryExpenses?.PaidDeliveriesCount ?? 0) заказов</span></div>
-                        <div class="expense-row expense-total"><span class="expense-label">Итого доставка</span><span class="expense-amount">@((Model.DeliveryExpenses?.Total ?? 0).ToString("N0")) BYN</span></div>
+                        <div class="expense-row">
+                            <span class="expense-label">Количество заказов:</span>
+                            <span class="expense-amount">@(((Model.DeliveryExpenses?.FreeDeliveriesCount ?? 0)) + (Model.DeliveryExpenses?.PaidDeliveriesCount ?? 0))</span>
+                        </div>
+                        <div class="expense-row">
+                            <span class="expense-label">Стоимость доставки за заказ:</span>
+                            <span class="expense-amount">@ViewBag.DeliveryCost BYN</span>
+                        </div>
+                        <div class="expense-row expense-total">
+                            <span class="expense-label">Итого доставка</span>
+                            <span class="expense-amount">@((Model.DeliveryExpenses?.Total ?? 0).ToString("N0")) BYN</span>
+                        </div>
                     </div>
                 </div>
 

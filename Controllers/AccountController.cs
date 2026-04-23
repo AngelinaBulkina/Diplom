@@ -99,6 +99,7 @@ namespace PetShop.Controllers
                 }
 
                 user.IsAdmin = false; // обычный пользователь
+                user.Password = PasswordHelper.HashPassword(user.Password);
                 _context.Users.Add(user);
                 await _context.SaveChangesAsync();
 

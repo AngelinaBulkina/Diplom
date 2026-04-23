@@ -28,9 +28,12 @@ namespace PetShop.Models
 
         [Display(Name = "Адрес")]
         public string Address { get; set; } = string.Empty;
+        [Display(Name = "Дата регистрации")]
+        public DateTime RegistrationDate { get; set; } = DateTime.Now;
 
         [Display(Name = "Администратор")]
         public bool IsAdmin { get; set; } = false;
+
 
         public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
     }

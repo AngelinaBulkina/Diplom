@@ -1,0 +1,629 @@
+﻿@using PetShop.Models
+@model List<ClientViewModel>
+
+@{
+    ViewData["Title"] = "Клиенты";
+    Layout = "_Layout";
+    var topClients = ViewBag.TopClients as List<TopClient> ?? new List<TopClient>();
+}
+
+<style>
+    .clients-page {
+        padding: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    
+    .page-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    
+    .page-title {
+        font-size: 32px;
+        margin-bottom: 5px;
+    }
+    
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+@@media (max-width: 1100px) {
+    .stats-row {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@@media (max-width: 700px) {
+    .stats-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@@media (max-width: 500px) {
+    .stats-row {
+        grid-template-columns: 1fr;
+    }
+}
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        text-align: center;
+    }
+    
+    .stat-value {
+        font-size: 28px;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .stat-label {
+        font-size: 14px;
+        color: #666;
+        margin-top: 5px;
+    }
+    
+    .filters-card {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    
+    .filters-row {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+    }
+    
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    
+    .filter-group label {
+        font-size: 12px;
+        color: #666;
+        font-weight: 600;
+    }
+    
+    .filter-input {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        width: 200px;
+    }
+    
+    .filter-select {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        background: white;
+        cursor: pointer;
+    }
+    
+    .btn-reset {
+        background: #6c757d;
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .export-btn {
+        background: #17a2b8;
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .clients-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        margin-bottom: 30px;
+    }
+    
+    .clients-table th,
+    .clients-table td {
+        padding: 9px 12px;
+        text-align: left;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .clients-table th {
+        background: #f8f9fa;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    
+    .clients-table th:hover {
+        background: #e9ecef;
+    }
+    
+    .sort-icon {
+        margin-left: 5px;
+        font-size: 10px;
+    }
+    
+    .badge-inactive {
+        background: #fff3cd;
+        color: #856404;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    
+    .badge-active {
+        background: #d4edda;
+        color: #155724;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    
+    .order-link {
+        color: #007bff;
+        text-decoration: none;
+    }
+    
+    .tops-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-top: 20px;
+    }
+    
+    .top-card {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    
+    .top-title {
+        font-size: 18px;
+        font-weight: bold;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e9ecef;
+    }
+    
+    .top-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .top-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .top-rank {
+        width: 30px;
+        font-weight: bold;
+        color: #FFC107;
+    }
+    
+    .top-name {
+        flex: 1;
+    }
+    
+    .top-value {
+        font-weight: bold;
+        color: #4CAF50;
+    }
+    .export-email-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+    background: #17a2b8;
+    color: white;
+}
+
+.export-email-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+.export-email-card .stat-label {
+    color: rgba(255,255,255,0.9);
+}
+
+.export-email-card .stat-value {
+    color: white;
+}
+    
+    @@media (max-width: 900px) {
+        
+        .tops-row {
+            grid-template-columns: 1fr;
+        }
+        .filters-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .filter-input, .filter-select {
+            width: 100%;
+        }
+        .clients-table {
+            display: block;
+            overflow-x: auto;
+        }
+    }
+</style>
+
+<div class="clients-page">
+    <div class="page-header">
+        <h1 class="page-title">👥 Клиенты</h1>
+        <p class="page-subtitle">Управление клиентской базой</p>
+    </div>
+    
+    <div class="stats-row" style="grid-template-columns: repeat(5, 1fr);">
+    <!-- Карточка 1: Всего клиентов -->
+    <div class="stat-card">
+        <div class="stat-value">@ViewBag.TotalClients</div>
+        <div class="stat-label">Всего клиентов</div>
+    </div>
+    
+    <!-- Карточка 2: Новые клиенты -->
+    <div class="stat-card">
+        <div class="stat-value">@ViewBag.NewClientsCount</div>
+        <div class="stat-label">Новые (за 30 дней)</div>
+    </div>
+    
+    <!-- Карточка 3: Активные клиенты -->
+    <div class="stat-card">
+        <div class="stat-value">@ViewBag.ActiveClientsCount</div>
+        <div class="stat-label">Активные (за 30 дней)</div>
+    </div>
+    
+    <!-- Карточка 4: Спящие клиенты -->
+    <div class="stat-card">
+        <div class="stat-value">@ViewBag.SleepingClientsCount</div>
+        <div class="stat-label">Спящие (&gt;90 дней)</div>
+    </div>
+    
+    <!-- Карточка 5: Кнопка экспорта email-ов -->
+    <a href="@Url.Action("ExportEmails")" class="stat-card export-email-card" style="text-decoration: none; display: block; cursor: pointer;">
+        <div class="stat-value" style="font-size: 28px;">📧</div>
+        <div class="stat-label" style="margin-top: 5px;">Экспорт email-ов</div>
+    </a>
+</div>
+    
+    <!-- Фильтры -->
+    <div class="filters-card">
+        <div class="filters-row">
+            <div class="filter-group">
+                <label>Поиск</label>
+                <input type="text" id="searchInput" class="filter-input" placeholder="Имя, email, телефон...">
+            </div>
+            <div class="filter-group">
+                <label>Неактивны (дней)</label>
+                <select id="inactiveFilter" class="filter-select">
+                    <option value="0">Все клиенты</option>
+                    <option value="30">Более 30 дней</option>
+                    <option value="60">Более 60 дней</option>
+                    <option value="90">Более 90 дней</option>
+                    <option value="180">Более 180 дней</option>
+                    <option value="365">Более 365 дней</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <button id="resetFiltersBtn" class="btn-reset">Сбросить</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Таблица клиентов -->
+    <table class="clients-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Email</th>
+                <th>Телефон</th>
+                <th>Заказов</th>
+                <th>Сумма покупок</th>
+                <th>Последний заказ</th>
+                <th style="align-items:end">Статусㅤㅤㅤㅤㅤㅤ</th>
+                <th>Действия</th>
+                <th style="width: 40px;">
+            Рассылка
+            </tr>
+        </thead>
+        <tbody id="clientsTableBody">
+            @foreach (var client in Model)
+            {
+                <tr class="client-row"
+                    data-name="@client.FullName.ToLower()"
+                    data-email="@client.Email.ToLower()"
+                    data-phone="@client.Phone"
+                    data-days="@client.DaysSinceLastOrder">
+                    <td>@client.UserId</td>
+                    <td>@client.FullName</td>
+                    <td>@client.Email</td>
+                    <td>@client.Phone</td>
+                    <td>@client.OrdersCount</td>
+                    <td>@client.TotalSpent.ToString("N0") BYN</td>
+                    <td>@(client.LastOrderDate?.ToString("dd.MM.yyyy") ?? "—")</td>
+                   
+                    <td>
+                        @if (client.OrdersCount == 0)
+                        {
+                            <span class="badge-inactive">Нет заказов</span>
+                        }
+                        else if (client.DaysSinceLastOrder > 90)
+                        {
+                            <span class="badge-inactive">
+                                Неактивен
+                                
+                                (@client.DaysSinceLastOrder дн.)
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge-active">Активен</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@client.UserId" class="order-link">
+                            <i class="bi bi-eye"></i> Детали
+                        </a>
+                    </td>
+                     <td>
+                        <input type="checkbox" class="client-checkbox" data-email="@client.Email" data-name="@client.FullName">
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <!-- Кнопки для рассылки -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <div>
+        <button id="selectAllBtn" class="btn btn-secondary" style="background: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 8px; margin-right: 10px;">
+            <i class="bi bi-check-all"></i> Выбрать всех
+        </button>
+        <button id="deselectAllBtn" class="btn btn-secondary" style="background: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 8px;">
+            <i class="bi bi-x"></i> Снять все
+        </button>
+    </div>
+    <button id="sendNewsletterBtn" class="btn btn-primary" style="background: #4CAF50; color: white; border: none; padding: 10px 24px; border-radius: 8px;">
+        <i class="bi bi-envelope-paper"></i> Отправить рассылку
+    </button>
+</div>
+    
+    <!-- Топ-5 клиентов и неактивные (внизу) -->
+    <div class="tops-row">
+        <div class="top-card">
+            <div class="top-title">🏆 Топ-5 клиентов по сумме покупок</div>
+            @if (topClients.Any())
+            {
+                <ul class="top-list">
+                    @for (int i = 0; i < topClients.Count; i++)
+                    {
+                        var client = topClients[i];
+                        <li class="top-item">
+                            <span class="top-rank">@(i + 1)</span>
+                            <span class="top-name">@client.FullName</span>
+                            <span class="top-value">@client.TotalSpent.ToString("N0") BYN</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="text-muted text-center">Нет данных</p>
+            }
+        </div>
+        
+        <div class="top-card">
+            <div class="top-title">⏳ Клиенты, которые давно не покупали</div>
+            @{
+                var inactiveClients = Model.Where(c => c.DaysSinceLastOrder > 90).Take(5).ToList();
+            }
+            @if (inactiveClients.Any())
+            {
+                <ul class="top-list">
+                    @foreach (var client in inactiveClients)
+                    {
+                        <li class="top-item">
+                            <span class="top-name">@client.FullName</span>
+                            <span class="top-value" style="color: #dc3545;">@client.DaysSinceLastOrder дн.</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="text-muted text-center">Нет неактивных клиентов</p>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // === ФИЛЬТРАЦИЯ НА КЛИЕНТЕ (без перезагрузки) ===
+        function filterClients() {
+            const searchTerm = document.getElementById('searchInput')?.value.toLowerCase() || '';
+            const inactiveDays = parseInt(document.getElementById('inactiveFilter')?.value) || 0;
+            
+            const rows = document.querySelectorAll('.client-row');
+            let visibleCount = 0;
+            
+            rows.forEach(row => {
+                let show = true;
+                
+                // Поиск по имени, email, телефону
+                if (searchTerm) {
+                    const name = row.dataset.name || '';
+                    const email = row.dataset.email || '';
+                    const phone = row.dataset.phone || '';
+                    if (!name.includes(searchTerm) && !email.includes(searchTerm) && !phone.includes(searchTerm)) {
+                        show = false;
+                    }
+                }
+                
+                // Фильтр по неактивности
+                if (show && inactiveDays > 0) {
+                    const days = parseInt(row.dataset.days) || 0;
+                    if (days < inactiveDays) {
+                        show = false;
+                    }
+                }
+                
+                row.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
+            });
+            
+            // Обновляем счётчик
+            const totalClientsSpan = document.querySelector('.stats-row .stat-card:first-child .stat-value');
+            if (totalClientsSpan) {
+                totalClientsSpan.textContent = visibleCount;
+            }
+        }
+        
+        // Добавляем обработчики
+        document.getElementById('searchInput')?.addEventListener('input', filterClients);
+        document.getElementById('inactiveFilter')?.addEventListener('change', filterClients);
+        
+        // Кнопка сброса
+        document.getElementById('resetFiltersBtn')?.addEventListener('click', function() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('inactiveFilter').value = '0';
+            filterClients();
+        });
+
+        // === ЧЕКБОКСЫ И РАССЫЛКА ===
+const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+const selectAllBtn = document.getElementById('selectAllBtn');
+const deselectAllBtn = document.getElementById('deselectAllBtn');
+const sendNewsletterBtn = document.getElementById('sendNewsletterBtn');
+
+// Функция для получения всех видимых чекбоксов
+function getVisibleCheckboxes() {
+    const rows = document.querySelectorAll('#clientsTableBody .client-row');
+    const checkboxes = [];
+    rows.forEach(row => {
+        if (row.style.display !== 'none') {
+            const checkbox = row.querySelector('.client-checkbox');
+            if (checkbox) checkboxes.push(checkbox);
+        }
+    });
+    return checkboxes;
+}
+
+// Выбрать всех видимых
+function selectAllVisible() {
+    const checkboxes = getVisibleCheckboxes();
+    checkboxes.forEach(cb => cb.checked = true);
+    if (selectAllCheckbox) selectAllCheckbox.checked = true;
+}
+
+// Снять всех
+function deselectAll() {
+    const checkboxes = document.querySelectorAll('.client-checkbox');
+    checkboxes.forEach(cb => cb.checked = false);
+    if (selectAllCheckbox) selectAllCheckbox.checked = false;
+}
+
+// Обновить состояние "выбрать всех" в шапке
+function updateSelectAllCheckbox() {
+    const checkboxes = getVisibleCheckboxes();
+    const allChecked = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
+    if (selectAllCheckbox) selectAllCheckbox.checked = allChecked;
+}
+
+// Обработчики кнопок
+selectAllBtn?.addEventListener('click', selectAllVisible);
+deselectAllBtn?.addEventListener('click', deselectAll);
+
+// Обработчик "выбрать всех" в шапке
+selectAllCheckbox?.addEventListener('change', function() {
+    const checkboxes = getVisibleCheckboxes();
+    checkboxes.forEach(cb => cb.checked = this.checked);
+});
+
+// При изменении любого чекбокса обновляем состояние шапки
+document.addEventListener('change', function(e) {
+    if (e.target.classList?.contains('client-checkbox')) {
+        updateSelectAllCheckbox();
+    }
+});
+
+// Отправка рассылки
+sendNewsletterBtn?.addEventListener('click', async function() {
+    const selectedCheckboxes = Array.from(document.querySelectorAll('.client-checkbox:checked'));
+    
+    if (selectedCheckboxes.length === 0) {
+        alert('Пожалуйста, выберите хотя бы одного клиента для рассылки');
+        return;
+    }
+    
+    const selectedEmails = selectedCheckboxes.map(cb => cb.dataset.email);
+    const selectedNames = selectedCheckboxes.map(cb => cb.dataset.name);
+    
+    // Показываем подтверждение
+    const message = `Отправить рассылку ${selectedEmails.length} клиентам?`;
+    if (!confirm(message)) return;
+    
+    // Отключаем кнопку
+    sendNewsletterBtn.disabled = true;
+    sendNewsletterBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Отправка...';
+    
+    try {
+        const response = await fetch('/Clients/SendNewsletter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emails: selectedEmails, names: selectedNames })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            alert(`Рассылка отправлена ${result.sentCount} клиентам`);
+            deselectAll();
+        } else {
+            alert(`Ошибка: ${result.message}`);
+        }
+    } catch (error) {
+        console.error('Ошибка:', error);
+        alert('Ошибка при отправке рассылки');
+    } finally {
+        sendNewsletterBtn.disabled = false;
+        sendNewsletterBtn.innerHTML = '<i class="bi bi-envelope-paper"></i> Отправить рассылку';
+    }
+});
+
+// При фильтрации обновляем состояние "выбрать всех"
+const originalFilterClients = filterClients;
+window.filterClients = function() {
+    if (originalFilterClients) originalFilterClients();
+    updateSelectAllCheckbox();
+};
+filterClients = window.filterClients;
+    </script>
+}

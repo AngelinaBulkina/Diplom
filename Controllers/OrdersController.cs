@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PetShop.Data;
 using PetShop.Models;
 using System.Text.Json;
+using Microsoft.AspNetCore.Antiforgery;
 
 namespace PetShop.Controllers
 {
@@ -16,27 +17,93 @@ namespace PetShop.Controllers
         }
 
         // =================== СПИСОК ЗАКАЗОВ ===================
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(
+            string status = "",
+            string dateRange = "",
+            DateTime? customStart = null,
+            DateTime? customEnd = null,
+            string customerSearch = "",
+            decimal? minAmount = null,
+            decimal? maxAmount = null,
+            string searchTerm = "",
+            string sortBy = "date",
+            bool sortDesc = true,
+            int page = 1,
+            int pageSize = 10)
+                {
+                    int? userId = HttpContext.Session.GetInt32("UserID");
+                    bool isAdmin = HttpContext.Session.GetString("IsAdmin") == "true";
+
+                    if (userId == null)
+                        return RedirectToAction("Login", "Account");
+
+                    var filter = new OrderFilter
+                    {
+                        Status = status,
+                        DateRange = dateRange,
+                        CustomStartDate = customStart,
+                        CustomEndDate = customEnd,
+                        CustomerSearch = customerSearch,
+                        MinAmount = minAmount,
+                        MaxAmount = maxAmount,
+                        SearchTerm = searchTerm,
+                        SortBy = sortBy,
+                        SortDesc = sortDesc,
+                        Page = page,
+                        PageSize = pageSize
+                    };
+
+                    // Если не админ, показываем только свои заказы
+                    if (!isAdmin)
+                    {
+                        filter.UserId = userId;
+                    }
+
+                    var viewModel = await GetFilteredOrdersAsync(filter);
+                    var stats = await GetOrderStatsAsync();
+
+                    // Список клиентов для фильтра (только для админа)
+                    if (isAdmin)
+                    {
+                        ViewBag.Clients = await _context.Users
+                            .Where(u => u.IsAdmin == false)
+                            .Select(u => new { u.UserID, u.FullName })
+                            .ToListAsync();
+                    }
+
+                    ViewBag.Stats = stats;
+                    ViewBag.CurrentStatus = status;
+                    ViewBag.CurrentDateRange = dateRange;
+                    ViewBag.CurrentSortBy = sortBy;
+                    ViewBag.CurrentSortDesc = sortDesc;
+                    ViewBag.CurrentPageSize = pageSize;
+
+                    return View(viewModel);
+                }
+        /// <summary>
+        /// Получить статистику по заказам
+        /// </summary>
+        private async Task<OrderStats> GetOrderStatsAsync()
         {
-            int? userId = HttpContext.Session.GetInt32("UserID");
-            bool isAdmin = HttpContext.Session.GetString("IsAdmin") == "true";
+            var today = DateTime.Now.Date;
+            var tomorrow = today.AddDays(1);
 
-            if (userId == null)
-                return RedirectToAction("Login", "Account");
+            // Заказы сегодня
+            var todayOrdersCount = await _context.Orders
+                .Where(o => o.OrderDate >= today && o.OrderDate < tomorrow && o.Status != "Отменен")
+                .CountAsync();
 
-            var query = _context.Orders
-                .Include(o => o.User)
-                .Include(o => o.OrderItems)
-                    .ThenInclude(oi => oi.Product)
-                .OrderByDescending(o => o.OrderDate)
-                .AsQueryable();
+            // Средний чек за всё время (только выполненные заказы)
+            var averageOrderValue = await _context.Orders
+                .Where(o => o.Status == "Выполнен")
+                .AverageAsync(o => o.TotalAmount);
 
-            if (!isAdmin)
-                query = query.Where(o => o.UserID == userId);
-
-            return View(await query.ToListAsync());
+            return new OrderStats
+            {
+                TodayOrdersCount = todayOrdersCount,
+                AverageOrderValue = Math.Round(averageOrderValue, 2)
+            };
         }
-
         // =================== ОФОРМЛЕНИЕ ЗАКАЗА ===================
         public IActionResult Create()
         {
@@ -78,9 +145,25 @@ namespace PetShop.Controllers
             {
                 try
                 {
+                    var itemsTotal = cart.Sum(item => item.TotalPrice);
+                    var itemsCount = cart.Sum(item => item.Quantity);
+
+                    // Расчёт доставки
+                    var deliveryCost = itemsTotal >= 100 ? 0 : 7m;
+
+                    // Расчёт упаковки
+                    decimal packagingCost = 0;
+                    if (itemsCount == 1) packagingCost = 1.00m;
+                    else if (itemsCount <= 3) packagingCost = 1.50m;
+                    else if (itemsCount <= 5) packagingCost = 2.00m;
+                    else if (itemsCount <= 10) packagingCost = 3.00m;
+                    else packagingCost = 5.00m;
+
                     order.UserID = HttpContext.Session.GetInt32("UserID") ?? 0;
                     order.OrderDate = DateTime.Now;
-                    order.TotalAmount = cart.Sum(item => item.TotalPrice);
+                    order.DeliveryCost = deliveryCost;
+                    order.PackagingCost = packagingCost;
+                    order.TotalAmount = itemsTotal + deliveryCost + packagingCost;
                     order.Status = "Принят";
 
                     _context.Orders.Add(order);
@@ -92,7 +175,6 @@ namespace PetShop.Controllers
                         var product = await _context.Products.FindAsync(cartItem.ProductID);
                         if (product != null)
                         {
-                            // Обновляем количество на складе
                             product.StockQuantity -= cartItem.Quantity;
 
                             var orderItem = new OrderItem
@@ -108,8 +190,6 @@ namespace PetShop.Controllers
                     }
 
                     await _context.SaveChangesAsync();
-
-                    // Очищаем корзину
                     ClearCart();
 
                     return RedirectToAction("Confirm", new { id = order.OrderID });
@@ -124,7 +204,6 @@ namespace PetShop.Controllers
             ViewBag.TotalAmount = cart.Sum(item => item.TotalPrice);
             return View(order);
         }
-
         // =================== ПОДТВЕРЖДЕНИЕ ЗАКАЗА ===================
         public async Task<IActionResult> Confirm(int id)
         {
@@ -170,23 +249,37 @@ namespace PetShop.Controllers
         }
 
         // =================== ИЗМЕНЕНИЕ СТАТУСА (для админа) ===================
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateStatus(int id, string status)
-        {
-            if (!IsAdmin())
-                return Forbid();
+        //[HttpPost]
+        //[IgnoreAntiforgeryToken]
+        //public async Task<IActionResult> UpdateStatus(int id, string status)
+        //{
+        //    try
+        //    {
+        //        System.Diagnostics.Debug.WriteLine($"=== UpdateStatus вызван: id={id}, status={status}");
 
-            var order = await _context.Orders.FindAsync(id);
-            if (order == null)
-                return NotFound();
+        //        var order = await _context.Orders.FindAsync(id);
+        //        if (order == null)
+        //        {
+        //            System.Diagnostics.Debug.WriteLine("Заказ не найден");
+        //            return Json(new { success = false, message = "Заказ не найден" });
+        //        }
 
-            order.Status = status;
-            await _context.SaveChangesAsync();
+        //        System.Diagnostics.Debug.WriteLine($"Текущий статус: {order.Status}, новый: {status}");
+        //        order.Status = status;
 
-            return RedirectToAction("Index");
-        }
+        //        await _context.SaveChangesAsync();
+        //        System.Diagnostics.Debug.WriteLine("Статус успешно обновлён");
 
+        //        return Json(new { success = true });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        System.Diagnostics.Debug.WriteLine($"ОШИБКА: {ex.Message}");
+        //        System.Diagnostics.Debug.WriteLine($"СТЕК: {ex.StackTrace}");
+        //        return Json(new { success = false, message = ex.Message });
+        //    }
+        //}
+        
         private List<CartItem> GetCart()
         {
             var cartJson = HttpContext.Session.GetString("Cart");
@@ -209,6 +302,235 @@ namespace PetShop.Controllers
         private bool IsAdmin()
         {
             return HttpContext.Session.GetString("IsAdmin") == "true";
+        }
+        /// <summary>
+        /// Получить отфильтрованные заказы с пагинацией
+        /// </summary>
+        private async Task<OrderListViewModel> GetFilteredOrdersAsync(OrderFilter filter)
+        {
+            var query = _context.Orders
+                .Include(o => o.User)
+                .AsQueryable();
+
+            // Фильтр по статусу
+            if (!string.IsNullOrEmpty(filter.Status) && filter.Status != "Все")
+            {
+                query = query.Where(o => o.Status == filter.Status);
+            }
+
+            // Фильтр по дате
+            if (filter.DateRange != "custom" && !string.IsNullOrEmpty(filter.DateRange))
+            {
+                var today = DateTime.Now.Date;
+                switch (filter.DateRange)
+                {
+                    case "today":
+                        query = query.Where(o => o.OrderDate >= today);
+                        break;
+                    case "week":
+                        query = query.Where(o => o.OrderDate >= today.AddDays(-7));
+                        break;
+                    case "month":
+                        query = query.Where(o => o.OrderDate >= today.AddDays(-30));
+                        break;
+                    case "year":
+                        query = query.Where(o => o.OrderDate >= today.AddDays(-365));
+                        break;
+                }
+            }
+
+            // Своя дата
+            if (filter.DateRange == "custom" && filter.CustomStartDate.HasValue)
+            {
+                var endDate = filter.CustomEndDate ?? DateTime.Now;
+                query = query.Where(o => o.OrderDate >= filter.CustomStartDate.Value && o.OrderDate <= endDate);
+            }
+
+            // Фильтр по клиенту
+            if (filter.UserId.HasValue)
+            {
+                query = query.Where(o => o.UserID == filter.UserId.Value);
+            }
+            else if (!string.IsNullOrEmpty(filter.CustomerSearch))
+            {
+                query = query.Where(o => o.User != null &&
+                    (o.User.FullName.Contains(filter.CustomerSearch) ||
+                     o.User.Email.Contains(filter.CustomerSearch)));
+            }
+
+            // Фильтр по сумме
+            if (filter.MinAmount.HasValue)
+            {
+                query = query.Where(o => o.TotalAmount >= filter.MinAmount.Value);
+            }
+            if (filter.MaxAmount.HasValue)
+            {
+                query = query.Where(o => o.TotalAmount <= filter.MaxAmount.Value);
+            }
+
+            // Поиск по номеру заказа
+            if (!string.IsNullOrEmpty(filter.SearchTerm) && int.TryParse(filter.SearchTerm, out var orderId))
+            {
+                query = query.Where(o => o.OrderID == orderId);
+            }
+
+            // Сортировка
+            query = filter.SortBy switch
+            {
+                "id" => filter.SortDesc ? query.OrderByDescending(o => o.OrderID) : query.OrderBy(o => o.OrderID),
+                "amount" => filter.SortDesc ? query.OrderByDescending(o => o.TotalAmount) : query.OrderBy(o => o.TotalAmount),
+                "date" => filter.SortDesc ? query.OrderByDescending(o => o.OrderDate) : query.OrderBy(o => o.OrderDate),
+                "status" => filter.SortDesc ? query.OrderByDescending(o => o.Status) : query.OrderBy(o => o.Status),
+                _ => query.OrderByDescending(o => o.OrderDate)
+            };
+
+            // Подсчёт общего количества
+            var totalCount = await query.CountAsync();
+
+            // Пагинация
+            var orders = await query
+                .Skip((filter.Page - 1) * filter.PageSize)
+                .Take(filter.PageSize)
+                .Select(o => new OrderListItem
+                {
+                    OrderId = o.OrderID,
+                    UserId = o.UserID,
+                    CustomerName = o.User != null ? o.User.FullName : "Неизвестный",
+                    CustomerEmail = o.User != null ? o.User.Email : "",
+                    OrderDate = o.OrderDate,
+                    TotalAmount = o.TotalAmount,
+                    Status = o.Status,
+                    ItemsCount = o.OrderItems.Sum(oi => oi.Quantity)
+                })
+                .ToListAsync();
+
+            return new OrderListViewModel
+            {
+                Orders = orders,
+                TotalCount = totalCount,
+                PageSize = filter.PageSize,
+                CurrentPage = filter.Page
+            };
+        }
+
+        [HttpPost]
+[IgnoreAntiforgeryToken]
+public async Task<IActionResult> UpdateStatus(int id, string status)
+{
+    try
+    {
+        System.Diagnostics.Debug.WriteLine($"=== UpdateStatus вызван: id={id}, status={status}");
+        
+        var order = await _context.Orders.FindAsync(id);
+        if (order == null)
+        {
+            return Json(new { success = false, message = "Заказ не найден" });
+        }
+        
+        order.Status = status;
+        await _context.SaveChangesAsync();
+        
+        return Json(new { success = true });
+    }
+    catch (Exception ex)
+    {
+        return Json(new { success = false, message = ex.Message });
+    }
+}
+
+        // Модель для запроса (добавь в контроллер или отдельный файл)
+        public class UpdateStatusRequest
+        {
+            public int Id { get; set; }
+            public string Status { get; set; } = string.Empty;
+        }
+        /// <summary>
+        /// Экспорт заказов в CSV
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> ExportOrders(
+            string status = "",
+            string dateRange = "",
+            string searchTerm = "")
+        {
+            var filter = new OrderFilter
+            {
+                Status = status,
+                DateRange = dateRange,
+                SearchTerm = searchTerm,
+                Page = 1,
+                PageSize = 10000 // Без ограничений для экспорта
+            };
+
+            var viewModel = await GetFilteredOrdersAsync(filter);
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("ID;Дата;Клиент;Сумма;Статус");
+
+            foreach (var order in viewModel.Orders)
+            {
+                sb.AppendLine($"{order.OrderId};{order.OrderDate:dd.MM.yyyy HH:mm};{order.CustomerName};{order.TotalAmount};{order.Status}");
+            }
+
+            var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+            var bom = System.Text.Encoding.UTF8.GetPreamble();
+            var result = bom.Concat(bytes).ToArray();
+
+            return File(result, "text/csv", $"Заказы_{DateTime.Now:yyyy-MM-dd_HH-mm}.csv");
+        }
+
+
+        [HttpGet]
+        public async Task<IActionResult> GetOrdersJson(
+            string status = "",
+            string dateRange = "",
+            string customerSearch = "",
+            decimal? minAmount = null,
+            decimal? maxAmount = null,
+            string searchTerm = "",
+            string sortBy = "date",
+            bool sortDesc = true,
+            int page = 1,
+            int pageSize = 10)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            bool isAdmin = HttpContext.Session.GetString("IsAdmin") == "true";
+
+            var filter = new OrderFilter
+            {
+                Status = status,
+                DateRange = dateRange,
+                CustomerSearch = customerSearch,
+                MinAmount = minAmount,
+                MaxAmount = maxAmount,
+                SearchTerm = searchTerm,
+                SortBy = sortBy,
+                SortDesc = sortDesc,
+                Page = page,
+                PageSize = pageSize
+            };
+
+            if (!isAdmin && userId.HasValue)
+            {
+                filter.UserId = userId;
+            }
+
+            var viewModel = await GetFilteredOrdersAsync(filter);
+            var stats = await GetOrderStatsAsync();
+
+            return Json(new
+            {
+                success = true,
+                orders = viewModel.Orders,
+                totalCount = viewModel.TotalCount,
+                totalPages = viewModel.TotalPages,
+                currentPage = viewModel.CurrentPage,
+                stats = new
+                {
+                    todayOrdersCount = stats.TodayOrdersCount,
+                    averageOrderValue = stats.AverageOrderValue
+                }
+            });
         }
     }
 }

@@ -46,13 +46,13 @@ namespace PetShop.Services
 
         private (DateTime startDate, DateTime endDate) GetDateRange(string period, DateTime? customStart, DateTime? customEnd)
         {
-            var endDate = DateTime.Now.Date;
+            var endDate = DateTime.Now.Date.AddDays(1);
             DateTime startDate;
 
             switch (period)
             {
                 case "today":
-                    startDate = endDate;
+                    startDate = endDate.AddDays(-1);
                     break;
                 case "week":
                     startDate = endDate.AddDays(-7);
@@ -116,28 +116,17 @@ namespace PetShop.Services
             var daysInPeriod = (endDate - startDate).Days + 1;
             var monthsInPeriod = daysInPeriod / 30.0m;
 
-            // Постоянные расходы в месяц (из настроек)
-            var monthlyFixedCosts = settings.WarehouseRent + settings.AdminSalary +
-                                     settings.WarehouseSalary + settings.DeliveryBaseSalary +
-                                     settings.HostingInternet + settings.Advertising +
-                                     settings.Phone + settings.Unexpected;
-
-            // Доставка
+            // ДОСТАВКА - вся считается как расход магазина
+            // Доставка - все заказы требуют доставки (расход магазина 7 BYN на каждый заказ)
             var deliveryExpenses = new DeliveryExpenses();
-            foreach (var order in orders)
-            {
-                if (order.TotalAmount >= settings.FreeDeliveryThreshold)
-                {
-                    deliveryExpenses.FreeDeliveriesCount++;
-                }
-                else
-                {
-                    deliveryExpenses.PaidDeliveriesCount++;
-                    deliveryExpenses.PaidDeliveriesTotal += settings.DeliveryCost;
-                }
-            }
+            var totalDeliveryCost = orders.Count * settings.DeliveryCost;  // количество заказов × стоимость доставки
+
+            deliveryExpenses.FreeDeliveriesCount = orders.Count;
+            deliveryExpenses.PaidDeliveriesCount = 0;
+            deliveryExpenses.PaidDeliveriesTotal = totalDeliveryCost;
             viewModel.DeliveryExpenses = deliveryExpenses;
 
+            // Остальные расходы без изменений
             // Упаковка
             var packagingExpenses = new PackagingExpenses();
             foreach (var order in orders)
@@ -154,7 +143,7 @@ namespace PetShop.Services
             // Эквайринг
             viewModel.AcquiringCost = viewModel.TotalRevenue * (settings.AcquiringPercent / 100);
 
-            // Постоянные расходы (пропорционально периоду)
+            // Постоянные расходы
             var fixedExpenses = new FixedExpenses();
             fixedExpenses.WarehouseRent = settings.WarehouseRent * (decimal)monthsInPeriod;
             fixedExpenses.AdminSalary = settings.AdminSalary * (decimal)monthsInPeriod;
@@ -175,8 +164,8 @@ namespace PetShop.Services
             // Налог
             viewModel.TaxCost = viewModel.TotalRevenue * (settings.TaxPercent / 100);
 
-            // Общая сумма расходов
-            viewModel.TotalExpenses = viewModel.DeliveryExpenses.Total +
+            // Общая сумма расходов (используем фактическую доставку)
+            viewModel.TotalExpenses = totalDeliveryCost +
                                        (viewModel.PackagingExpenses.Count1 * settings.Packaging1 +
                                         viewModel.PackagingExpenses.Count2_3 * settings.Packaging2_3 +
                                         viewModel.PackagingExpenses.Count4_5 * settings.Packaging4_5 +
@@ -185,7 +174,6 @@ namespace PetShop.Services
                                        viewModel.AcquiringCost + viewModel.FixedExpenses.Total +
                                        viewModel.OneTimeExpenses.Total + viewModel.TaxCost;
         }
-
         private void CalculateProfit(FinancialViewModel viewModel)
         {
             viewModel.NetProfit = viewModel.GrossProfit - viewModel.TotalExpenses;
@@ -224,16 +212,12 @@ namespace PetShop.Services
                 }
             }
 
-            // Расходы за день
-            decimal dailyDelivery = 0;
+            // Расходы за день (доставка из заказа, упаковка по настройкам)
+            var dailyDelivery = dailyOrders.Sum(o => o.DeliveryCost);
+
             decimal dailyPackaging = 0;
             foreach (var order in dailyOrders)
             {
-                if (order.TotalAmount < settings.FreeDeliveryThreshold)
-                {
-                    dailyDelivery += settings.DeliveryCost;
-                }
-
                 var itemsCount = order.OrderItems.Sum(oi => oi.Quantity);
                 if (itemsCount == 1) dailyPackaging += settings.Packaging1;
                 else if (itemsCount <= 3) dailyPackaging += settings.Packaging2_3;
@@ -244,17 +228,17 @@ namespace PetShop.Services
 
             var dailyAcquiring = dailyRevenue * (settings.AcquiringPercent / 100);
 
+            var daysInPeriod = 1;
+            var monthsInPeriod = daysInPeriod / 30.0m;
             var monthlyFixedCosts = settings.WarehouseRent + settings.AdminSalary +
                                      settings.WarehouseSalary + settings.DeliveryBaseSalary +
                                      settings.HostingInternet + settings.Advertising +
                                      settings.Phone + settings.Unexpected;
-
-            var daysInPeriod = 1;
-            var monthsInPeriod = daysInPeriod / 30.0m;
             var fixedPerDay = monthlyFixedCosts * (decimal)monthsInPeriod / daysInPeriod;
             var taxPerDay = dailyRevenue * (settings.TaxPercent / 100);
 
-            var dailyTotalExpenses = dailyCost + dailyDelivery + dailyPackaging + dailyAcquiring + fixedPerDay + taxPerDay;
+            var dailyTotalExpenses = dailyCost + dailyDelivery + dailyPackaging +
+                                      dailyAcquiring + fixedPerDay + taxPerDay;
 
             return dailyRevenue - dailyTotalExpenses;
         }

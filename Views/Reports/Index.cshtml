@@ -1,0 +1,326 @@
+﻿@{
+    ViewData["Title"] = "Отчёты";
+    Layout = "_Layout";
+    var selectedPeriod = ViewBag.SelectedPeriod as string ?? "month";
+    var startDate = ViewBag.StartDate as string ?? DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd");
+    var endDate = ViewBag.EndDate as string ?? DateTime.Now.ToString("yyyy-MM-dd");
+}
+
+<style>
+    .reports-page {
+        padding: 20px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .page-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    
+    .page-title {
+        font-size: 32px;
+        margin-bottom: 5px;
+    }
+    
+    .page-subtitle {
+        color: #666;
+        font-size: 14px;
+    }
+    
+    /* Блок выбора периода */
+    .period-section {
+        background: white;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    
+    .period-buttons {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        justify-content: center;
+    }
+    
+    .period-btn {
+        padding: 8px 20px;
+        border: 1px solid #ddd;
+        background: white;
+        border-radius: 25px;
+        cursor: pointer;
+        text-decoration: none;
+        color: #333;
+        transition: all 0.2s;
+    }
+    
+    .period-btn:hover {
+        background: #f0f0f0;
+    }
+    
+    .period-btn.active {
+        background: #4CAF50;
+        color: white;
+        border-color: #4CAF50;
+    }
+    
+    .custom-date-picker {
+        display: flex;
+        gap: 15px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .date-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    
+    .date-group label {
+        font-size: 13px;
+        color: #666;
+    }
+    
+    .date-group input {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+    }
+    
+    .apply-btn {
+        background: #4CAF50;
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    
+    /* Сетка отчётов */
+    .reports-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 25px;
+    }
+    
+    .report-card {
+        background: white;
+        border-radius: 20px;
+        padding: 25px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+        border: 1px solid #f0f0f0;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .report-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    }
+    
+    .report-icon {
+        font-size: 48px;
+        margin-bottom: 15px;
+    }
+    
+    .report-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        color: #333;
+    }
+    
+    .report-description {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 20px;
+        line-height: 1.4;
+    }
+    
+    .report-progress {
+        margin-bottom: 20px;
+    }
+    
+    .progress-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        margin-bottom: 5px;
+        color: #666;
+    }
+    
+    .progress-bar {
+        background: #e9ecef;
+        border-radius: 10px;
+        height: 8px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        background: #4CAF50;
+        border-radius: 10px;
+        height: 100%;
+        width: 0%;
+    }
+    
+    .btn-download {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #4CAF50;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 30px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: background 0.2s;
+    }
+    
+    .btn-download:hover {
+        background: #45a049;
+    }
+    
+    @@media (max-width: 700px) {
+        .reports-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="reports-page">
+    <div class="page-header">
+        <h1 class="page-title">📄 Отчёты</h1>
+        <p class="page-subtitle">Генерация и скачивание отчётов в PDF</p>
+    </div>
+    
+    <!-- ВЫБОР ПЕРИОДА -->
+    <div class="period-section">
+        <div class="period-buttons">
+            <a asp-action="Index" asp-route-period="today" class="period-btn @(selectedPeriod == "today" ? "active" : "")">Сегодня</a>
+            <a asp-action="Index" asp-route-period="week" class="period-btn @(selectedPeriod == "week" ? "active" : "")">Неделя</a>
+            <a asp-action="Index" asp-route-period="month" class="period-btn @(selectedPeriod == "month" ? "active" : "")">Месяц</a>
+            <a asp-action="Index" asp-route-period="quarter" class="period-btn @(selectedPeriod == "quarter" ? "active" : "")">Квартал</a>
+            <a asp-action="Index" asp-route-period="year" class="period-btn @(selectedPeriod == "year" ? "active" : "")">Год</a>
+            <a asp-action="Index" asp-route-period="all" class="period-btn @(selectedPeriod == "all" ? "active" : "")">Всё время</a>
+        </div>
+        
+        <div class="custom-date-picker">
+            <div class="date-group">
+                <label>С даты:</label>
+                <input type="date" id="customStartDate" value="@startDate" />
+            </div>
+            <div class="date-group">
+                <label>По дату:</label>
+                <input type="date" id="customEndDate" value="@endDate" />
+            </div>
+            <button id="applyCustomDate" class="apply-btn">Применить</button>
+        </div>
+    </div>
+    
+    <!-- СЕТКА ОТЧЁТОВ -->
+    <div class="reports-grid">
+        <!-- Отчёт 1: Прибыли и убытки -->
+        <div class="report-card">
+            <div class="report-icon">💰</div>
+            <div class="report-title">Отчёт о прибылях и убытках</div>
+            <div class="report-description">Финансовый результат: выручка, расходы, чистая прибыль, рентабельность</div>
+            <div class="report-progress">
+                <div class="progress-label"><span>Готовность</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 100%;"></div></div>
+            </div>
+            <a href="#" class="btn-download" onclick="generateReport('ProfitAndLoss'); return false;">
+                <i class="bi bi-filetype-pdf"></i> Скачать PDF
+            </a>
+        </div>
+        
+        <!-- Отчёт 2: Продажи -->
+        <div class="report-card">
+            <div class="report-icon">📦</div>
+            <div class="report-title">Отчёт по продажам</div>
+            <div class="report-description">Детализация продаж: общая статистика, топ-товары, список заказов</div>
+            <div class="report-progress">
+                <div class="progress-label"><span>Готовность</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 100%;"></div></div>
+            </div>
+            <a href="#" class="btn-download" onclick="generateReport('Sales'); return false;">
+                <i class="bi bi-filetype-pdf"></i> Скачать PDF
+            </a>
+        </div>
+        
+        <!-- Отчёт 3: Остатки на складе -->
+        <div class="report-card">
+            <div class="report-icon">📦</div>
+            <div class="report-title">Остатки на складе</div>
+            <div class="report-description">Все товары с остатками, ценами и стоимостью на складе</div>
+            <div class="report-progress">
+                <div class="progress-label"><span>Готовность</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 100%;"></div></div>
+            </div>
+            <a href="#" class="btn-download" onclick="generateReport('Stock'); return false;">
+                <i class="bi bi-filetype-pdf"></i> Скачать PDF
+            </a>
+        </div>
+        
+        <!-- Отчёт 4: Список клиентов -->
+        <div class="report-card">
+            <div class="report-icon">👥</div>
+            <div class="report-title">Список клиентов</div>
+            <div class="report-description">Все клиенты: контакты, сумма покупок, количество заказов</div>
+            <div class="report-progress">
+                <div class="progress-label"><span>Готовность</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 100%;"></div></div>
+            </div>
+            <a href="#" class="btn-download" onclick="generateReport('Clients'); return false;">
+                <i class="bi bi-filetype-pdf"></i> Скачать PDF
+            </a>
+        </div>
+        
+        <!-- Отчёт 5: Налоговая декларация -->
+        <div class="report-card">
+            <div class="report-icon">📑</div>
+            <div class="report-title">Налоговая декларация (УСН)</div>
+            <div class="report-description">Расчёт налога по УСН 6%: доходы, налог, авансовые платежи</div>
+            <div class="report-progress">
+                <div class="progress-label"><span>Готовность</span><span>100%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 100%;"></div></div>
+            </div>
+            <a href="#" class="btn-download" onclick="generateReport('TaxDeclaration'); return false;">
+                <i class="bi bi-filetype-pdf"></i> Скачать PDF
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function generateReport(reportType) {
+            const startDate = document.getElementById('customStartDate')?.value || '';
+            const endDate = document.getElementById('customEndDate')?.value || '';
+            const period = '@selectedPeriod';
+            
+            let url = `/Reports/Generate${reportType}?period=${period}`;
+            if (startDate && endDate && period === 'custom') {
+                url += `&customStart=${startDate}&customEnd=${endDate}`;
+            }
+            
+            window.location.href = url;
+        }
+        
+        document.getElementById('applyCustomDate')?.addEventListener('click', function() {
+            const startDate = document.getElementById('customStartDate').value;
+            const endDate = document.getElementById('customEndDate').value;
+            if (startDate && endDate) {
+                window.location.href = `/Reports/Index?period=custom&customStart=${startDate}&customEnd=${endDate}`;
+            }
+        });
+    </script>
+}

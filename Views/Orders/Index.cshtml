@@ -310,7 +310,42 @@
         border-radius: 8px;
         margin-left: 15px;
     }
-    
+.activity-chart-container {
+    background: white;
+    border-radius: 20px;
+    padding: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    border: 1px solid #f0f0f0;
+}
+
+.chart-header h3 {
+    margin: 0 0 20px 0;
+    font-size: 18px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.chart-wrapper {
+    overflow-x: auto;
+}
+.activityChart {
+    min-width: 800px;
+    height: auto;
+    background: white;
+}
+.chart-wrapper {
+    overflow-x: auto; /* Позволяет крутить график, если он не влезает */
+    padding-top: 20px;
+}
+
+#activityChart {
+    /* Принудительно задаем ширину, чтобы 168 столбцов не слиплись */
+    min-width: 1200px; 
+    height: 300px !important;
+}
     @@media (max-width: 900px) {
         .stats-row {
             grid-template-columns: 1fr;
@@ -351,7 +386,15 @@
         </div>
     </div>
 
-    
+<!-- График активности -->
+<div id="activityChartContainer" class="activity-chart-container">
+    <div class="chart-header">
+        <h3><i class="bi bi-bar-chart-steps"></i> Активность заказов (за всё время)</h3>
+    </div>
+    <div class="chart-wrapper">
+        <canvas id="activityChart" width="1000" height="350"></canvas>
+    </div>
+</div>
     <!-- ФИЛЬТРЫ -->
     <div class="filters-card">
         <div class="filters-row">
@@ -489,6 +532,7 @@
 </div>
 
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script>
         let currentPage = 1;
         let currentPageSize = 10;
@@ -759,5 +803,98 @@ async function updateStatus(orderId, select) {
             
             loadOrders();
         });
+// === ГРАФИК АКТИВНОСТИ ===
+let activityChart = null;
+
+async function loadActivityChart() {
+    try {
+        const response = await fetch('/Orders/GetHourlyActivity');
+        const data = await response.json();
+        
+        if (!data || data.maxValue === 0 || data.isEmpty) {
+            const container = document.querySelector('.chart-wrapper');
+            if (container) {
+                container.innerHTML = '<div class="text-center p-5 text-muted">Нет данных для анализа активности</div>';
+            }
+            return;
+        }
+        
+        createActivityChart(data);
+    } catch (error) {
+        console.error('Ошибка загрузки активности:', error);
+    }
+}
+
+function createActivityChart(data) {
+    const ctx = document.getElementById('activityChart').getContext('2d');
+    
+    if (activityChart) { activityChart.destroy(); }
+
+    activityChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: data.labels,
+            datasets: [{
+                data: data.data,
+                backgroundColor: '#666666', // Цвет из примера
+                hoverBackgroundColor: '#4CAF50',
+                borderRadius: 0,
+                barPercentage: 1.0,      // Столбик занимает 100% ширины своей категории
+                categoryPercentage: 0.9, // Расстояние между категориями (группами) — всего 10%
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { enabled: true }
+            },
+            scales: {
+                x: {
+                    stacked: false,
+                    grid: {
+                        display: true,
+                        // Оставляем линии только для разделения дней
+                        color: (ctx) => ctx.index % 24 === 0 ? 'rgba(0,0,0,0.15)' : 'transparent',
+                        lineWidth: 1,
+                        drawOnChartArea: true,
+                        drawTicks: false
+                    },
+                    ticks: {
+                        padding: 10,
+                        autoSkip: false,
+                        maxRotation: 0,
+                        font: { size: 9 },
+                        color: '#999'
+                    }
+                },
+                y: {
+                    display: false, // В примере ось Y обычно скрыта
+                    beginAtZero: true
+                }
+            }
+        },
+        plugins: [{
+            id: 'customDayLabels',
+            afterDraw: (chart) => {
+                const { ctx, scales: { x, y } } = chart;
+                ctx.save();
+                ctx.font = '600 11px sans-serif';
+                ctx.fillStyle = '#333';
+                data.dayLabels.forEach(l => {
+                    const xPos = x.getPixelForValue(l.index);
+                    ctx.fillText(l.name, xPos + 4, y.top + 10);
+                });
+                ctx.restore();
+            }
+        }]
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadActivityChart();
+});
     </script>
 }

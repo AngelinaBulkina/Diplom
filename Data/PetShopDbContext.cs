@@ -17,7 +17,7 @@ namespace PetShop.Data
 
         public DbSet<LoginAttempt> LoginAttempts { get; set; }
         public DbSet<BusinessSetting> BusinessSettings { get; set; }
-
+        public DbSet<PromoCode> PromoCodes { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Связи между таблицами
@@ -40,6 +40,15 @@ namespace PetShop.Data
                 .HasOne(oi => oi.Product)
                 .WithMany(p => p.OrderItems)
                 .HasForeignKey(oi => oi.ProductID);
+            //modelBuilder.Entity<PromoCode>(entity =>
+            //{
+            //    entity.HasKey(e => e.Id);
+            //    entity.Property(e => e.Code).HasMaxLength(50).IsRequired();
+            //    entity.HasIndex(e => e.Code).IsUnique();
+            //    entity.Property(e => e.DiscountPercent).HasPrecision(5, 2);
+            //    entity.Property(e => e.CreatedAt).HasDefaultValueSql("GETDATE()");
+            //});
         }
+
     }
 }

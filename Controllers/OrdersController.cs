@@ -532,5 +532,74 @@ public async Task<IActionResult> UpdateStatus(int id, string status)
                 }
             });
         }
+        [HttpGet]
+        public async Task<IActionResult> GetHourlyActivity()
+        {
+            var orderDates = await _context.Orders
+                .Where(o => o.Status != "Отменен")
+                .Select(o => o.OrderDate)
+                .ToListAsync();
+
+            // Создаем пустую структуру на 168 часов (7 дней * 24 часа)
+            var activitySum = new int[7, 24];
+
+            // Если данных нет, totalWeeks = 1 (чтобы не делить на 0 и показать пустую сетку)
+            double totalWeeks = 1;
+
+            if (orderDates.Any())
+            {
+                var minDate = orderDates.Min();
+                var maxDate = orderDates.Max();
+                totalWeeks = Math.Max(1.0, Math.Ceiling((maxDate - minDate).TotalDays / 7.0));
+
+                foreach (var date in orderDates)
+                {
+                    int dayIndex = ((int)date.DayOfWeek + 6) % 7;
+                    activitySum[dayIndex, date.Hour]++;
+                }
+            }
+
+            var allData = new List<double>();
+            var labels = new List<string>();
+            var dayLabels = new List<object>();
+            var dayNames = new[] { "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс" };
+
+            for (int d = 0; d < 7; d++)
+            {
+                dayLabels.Add(new { index = d * 24, name = dayNames[d] });
+                for (int h = 0; h < 24; h++)
+                {
+                    // Используем double для плавности, если заказов мало (например, 0.5 заказа в неделю)
+                    double avgValue = Math.Round((double)activitySum[d, h] / totalWeeks, 1);
+                    allData.Add(avgValue);
+
+                    // Метки только для кратных 6 часам
+                    labels.Add(h % 6 == 0 ? $"{h}:00" : "");
+                }
+            }
+
+            return Json(new
+            {
+                data = allData,
+                labels = labels,
+                dayLabels = dayLabels,
+                maxValue = allData.Max(),
+                isEmpty = false // Всегда разрешаем отрисовку сетки
+            });
+        }
+        private string GetDayOfWeekRu(DateTime date)
+        {
+            return date.DayOfWeek switch
+            {
+                DayOfWeek.Monday => "Понедельник",
+                DayOfWeek.Tuesday => "Вторник",
+                DayOfWeek.Wednesday => "Среда",
+                DayOfWeek.Thursday => "Четверг",
+                DayOfWeek.Friday => "Пятница",
+                DayOfWeek.Saturday => "Суббота",
+                DayOfWeek.Sunday => "Воскресенье",
+                _ => ""
+            };
+        }
     }
 }

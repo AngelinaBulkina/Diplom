@@ -2,9 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using PetShop.Data;
 using PetShop.Services;
 using OfficeOpenXml;
+using DinkToPdf;
+using DinkToPdf.Contracts;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
 
 // Настройка Kestrel для доступа по локальному IP
 builder.WebHost.ConfigureKestrel(options =>
@@ -15,6 +18,7 @@ builder.WebHost.ConfigureKestrel(options =>
         listenOptions.UseHttps(); // HTTPS (потребуется сертификат)
     });
 });
+builder.Services.AddSingleton(typeof(IConverter), new SynchronizedConverter(new PdfTools()));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

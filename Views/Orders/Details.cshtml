@@ -154,6 +154,17 @@
                         <span>📦 Упаковка:</span>
                         <span>@Model.PackagingCost.ToString("N2") BYN</span>
                     </div>
+                    @if (Model.PromoCodeId.HasValue && Model.DiscountAmount > 0)
+                    {
+                        <div class="info-item">
+                            <span class="info-label">Промокод:</span>
+                            <span class="info-value">@Model.PromoCode?.Code</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Скидка:</span>
+                            <span class="info-value">-@Model.DiscountAmount.ToString("N2") BYN</span>
+                        </div>
+                    }
                     <div class="cost-row total">
                         <span>💎 ИТОГО К ОПЛАТЕ:</span>
                         <span>@Model.TotalAmount.ToString("N2") BYN</span>

@@ -1,4 +1,5 @@
-﻿using PetShop.Models;
+﻿using Microsoft.EntityFrameworkCore;
+using PetShop.Models;
 
 namespace PetShop.Data
 {
@@ -7,6 +8,7 @@ namespace PetShop.Data
         public static void Initialize(PetShopDbContext context)
         {
             context.Database.EnsureCreated();
+            CreatePromoCodesTable(context);
 
             // Проверяем, есть ли уже категории
             if (context.Categories.Any())
@@ -91,6 +93,33 @@ namespace PetShop.Data
                 context.Products.Add(p);
             }
             context.SaveChanges();
+            
+        }
+        private static void CreatePromoCodesTable(PetShopDbContext context)
+        {
+            try
+            {
+                context.Database.ExecuteSqlRaw(@"
+                    IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PromoCodes')
+                    BEGIN
+                        CREATE TABLE PromoCodes (
+                            Id INT PRIMARY KEY IDENTITY(1,1),
+                            Code NVARCHAR(50) NOT NULL UNIQUE,
+                            DiscountPercent DECIMAL(5,2) NOT NULL,
+                            IsActive BIT NOT NULL DEFAULT 1,
+                            CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
+                        );
+                        
+                        INSERT INTO PromoCodes (Code, DiscountPercent, IsActive)
+                        VALUES ('ZOOSTORE15', 15, 1);
+                    END
+                ");
+            }
+            catch (Exception ex)
+            {
+                // Логируем ошибку, но не прерываем выполнение
+                Console.WriteLine($"Ошибка при создании таблицы PromoCodes: {ex.Message}");
+            }
         }
 
         /// <summary>

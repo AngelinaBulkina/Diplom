@@ -2,6 +2,11 @@
 
 @{
     ViewData["Title"] = "Заказ оформлен";
+    var itemsTotal = Model.OrderItems.Sum(item => item.Price * item.Quantity);
+    var deliveryCost = Model.DeliveryCost;
+    var packagingCost = Model.PackagingCost;
+    var discount = Model.DiscountAmount;
+    var finalTotal = Model.TotalAmount;
 }
 
 <div class="success-page">
@@ -35,10 +40,6 @@
                                 <span class="info-label">Статус:</span>
                                 <span class="status-badge">@Model.Status</span>
                             </div>
-                            <div class="info-item">
-                                <span class="info-label">Общая сумма:</span>
-                                <span class="info-value total">@Model.TotalAmount.ToString() BYN</span>
-                            </div>
                         </div>
                         <div class="info-section">
                             <h4>Доставка</h4>
@@ -69,12 +70,33 @@
                                     </div>
                                 }
                             </div>
-                            <div class="table-footer">
-                                <div class="table-col name"></div>
-                                <div class="table-col price"></div>
-                                <div class="table-col quantity"><strong>Итого:</strong></div>
-                                <div class="table-col total"><strong>@Model.TotalAmount.ToString() BYN</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="order-summary">
+                        <div class="summary-row">
+                            <span>Товары:</span>
+                            <span>@itemsTotal.ToString("N2") BYN</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Доставка:</span>
+                            <span>@deliveryCost.ToString("N2") BYN</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Упаковка:</span>
+                            <span>@packagingCost.ToString("N2") BYN</span>
+                        </div>
+                        @if (discount > 0)
+                        {
+                            <div class="summary-row discount">
+                                <span>Скидка по промокоду:</span>
+                                <span style="color: #dc3545;">-@discount.ToString("N2") BYN</span>
                             </div>
+                        }
+                        <div class="summary-divider"></div>
+                        <div class="summary-total">
+                            <strong>ИТОГО К ОПЛАТЕ:</strong>
+                            <strong class="total-price">@finalTotal.ToString("N2") BYN</strong>
                         </div>
                     </div>
                 </div>
@@ -97,191 +119,182 @@
 <style>
     .success-page {
         padding: 2rem 0;
-        background: var(--background);
+        background: #f8f9fa;
         min-height: calc(100vh - 140px);
     }
-
     .success-header {
         text-align: center;
         margin-bottom: 3rem;
         padding: 0 1rem;
     }
-
     .success-title {
         font-size: 2.5rem;
         font-weight: 700;
-        color: var(--primary);
+        color: #4CAF50;
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 1rem;
         margin-bottom: 1rem;
     }
-
     .success-subtitle {
         font-size: 1.2rem;
-        color: var(--text);
+        color: #333;
     }
-
     .success-content {
         max-width: 900px;
         margin: 0 auto;
     }
-
     .success-card {
-        background: var(--surface);
+        background: white;
         border-radius: 20px;
         box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         overflow: hidden;
         margin-bottom: 2rem;
     }
-
     .card-header {
         padding: 1.5rem 2rem;
-        border-bottom: 2px solid var(--border);
-        background: var(--background);
+        border-bottom: 2px solid #e9ecef;
+        background: #f8f9fa;
     }
-
     .card-header h3 {
         margin: 0;
-        color: var(--text);
         font-size: 1.25rem;
         display: flex;
         align-items: center;
         gap: 0.5rem;
     }
-
     .card-body {
         padding: 2rem;
     }
-
     .info-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 2rem;
         margin-bottom: 2rem;
     }
-
     .info-section h4 {
         margin: 0 0 1rem 0;
-        color: var(--text);
         font-size: 1.1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e9ecef;
     }
-
     .info-item {
         display: flex;
-        justify-content: between;
-        align-items: flex-start;
-        margin-bottom: 1rem;
+        margin-bottom: 0.75rem;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f0f0f0;
     }
-
     .info-item.full-width {
-        grid-column: 1 / -1;
+        flex-direction: column;
+        gap: 0.5rem;
     }
-
     .info-label {
         font-weight: 600;
-        color: var(--text-light);
+        color: #666;
         min-width: 120px;
-        margin-right: 1rem;
     }
-
     .info-value {
-        color: var(--text);
+        color: #333;
         flex: 1;
     }
-
-    .info-value.total {
-        font-weight: 700;
-        color: var(--primary);
-        font-size: 1.1rem;
-    }
-
     .status-badge {
-        background: var(--primary);
+        background: #4CAF50;
         color: white;
         padding: 0.25rem 0.75rem;
         border-radius: 20px;
         font-size: 0.8rem;
         font-weight: 600;
+        display: inline-block;
     }
-
     .address-text {
         margin: 0;
-        color: var(--text);
         line-height: 1.5;
         padding: 1rem;
-        background: var(--background);
+        background: #f8f9fa;
         border-radius: 8px;
-        border-left: 4px solid var(--primary);
+        border-left: 4px solid #4CAF50;
     }
-
     .order-items-section {
         margin-top: 2rem;
+        margin-bottom: 2rem;
     }
-
     .order-items-section h4 {
         margin: 0 0 1rem 0;
-        color: var(--text);
         font-size: 1.1rem;
     }
-
     .items-table {
-        border: 2px solid var(--border);
+        border: 2px solid #e9ecef;
         border-radius: 12px;
         overflow: hidden;
     }
-
     .table-header {
         display: grid;
         grid-template-columns: 2fr 1fr 1fr 1fr;
         gap: 1rem;
         padding: 1rem 1.5rem;
-        background: var(--background);
+        background: #f8f9fa;
         font-weight: 600;
-        color: var(--text);
     }
-
     .table-body {
-        background: var(--surface);
+        background: white;
     }
-
     .table-row {
         display: grid;
         grid-template-columns: 2fr 1fr 1fr 1fr;
         gap: 1rem;
         padding: 1rem 1.5rem;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid #e9ecef;
         align-items: center;
     }
-
     .table-row:last-child {
         border-bottom: none;
     }
-
     .table-footer {
         display: grid;
         grid-template-columns: 2fr 1fr 1fr 1fr;
         gap: 1rem;
         padding: 1rem 1.5rem;
-        background: var(--background);
+        background: #f8f9fa;
         font-weight: 600;
-        color: var(--text);
-        border-top: 2px solid var(--border);
+        border-top: 2px solid #e9ecef;
     }
-
-    .table-col {
+    .order-summary {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 2px solid #e9ecef;
+    }
+    .summary-row {
         display: flex;
-        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 0;
     }
-
+    .summary-row.discount {
+        color: #dc3545;
+    }
+    .summary-divider {
+        height: 1px;
+        background: #e9ecef;
+        margin: 0.75rem 0;
+    }
+    .summary-total {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 1.2rem;
+        margin-top: 0.5rem;
+    }
+    .total-price {
+        color: #4CAF50;
+        font-weight: 700;
+        font-size: 1.3rem;
+    }
     .success-actions {
         display: flex;
         gap: 1rem;
         justify-content: center;
         flex-wrap: wrap;
     }
-
     .btn {
         padding: 1rem 2rem;
         border-radius: 12px;
@@ -295,27 +308,33 @@
         cursor: pointer;
         font-size: 1rem;
     }
-
     .btn-primary {
-        background: var(--primary);
-        color: white;
+        background: #f8f9fa;
+        color: #333;
+        border: 2px solid #e9ecef;
     }
-
     .btn-primary:hover {
-        background: var(--primary-dark);
+        background: #e9ecef;
         transform: translateY(-2px);
     }
-
     .btn-success {
-        background: var(--primary);
+        background: #4CAF50;
         color: white;
     }
-
     .btn-success:hover {
-        background: var(--primary-dark);
+        background: #45a049;
         transform: translateY(-2px);
     }
-
-    /* Responsive */
-    
+    @@media (max-width: 768px) {
+        .info-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        .table-header, .table-row, .table-footer {
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            padding: 0.75rem 1rem;
+        }
+    }
 </style>

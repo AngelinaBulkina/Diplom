@@ -3,25 +3,47 @@ using Microsoft.EntityFrameworkCore;
 using PetShop.Data;
 using PetShop.Models;
 using System.Text.Json;
+using PetShop.Services;
+
 
 namespace PetShop.Controllers
 {
     public class CartController : Controller
     {
         private readonly PetShopDbContext _context;
+        private readonly PromoCodeService _promoCodeService;
+        private readonly BusinessSettingsService _businessSettingsService;
 
-        public CartController(PetShopDbContext context)
+        public CartController(PetShopDbContext context, PromoCodeService promoCodeService, BusinessSettingsService businessSettingsService)
         {
             _context = context;
+            _promoCodeService = promoCodeService;
+            _businessSettingsService = businessSettingsService;
         }
 
         // GET: Cart
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
             if (!IsAuthenticated())
                 return RedirectToAction("Login", "Account");
 
             var cart = GetCart();
+
+            // Загружаем настройки бизнеса
+            var settings = await _businessSettingsService.LoadSettingsAsync();
+
+            ViewBag.DeliveryCost = settings.DeliveryCost;
+            ViewBag.FreeDeliveryThreshold = settings.FreeDeliveryThreshold;
+            ViewBag.Packaging1 = settings.Packaging1;
+            ViewBag.Packaging2_3 = settings.Packaging2_3;
+            ViewBag.Packaging4_5 = settings.Packaging4_5;
+            ViewBag.Packaging6_10 = settings.Packaging6_10;
+            ViewBag.Packaging11Plus = settings.Packaging11Plus;
+
+            System.Diagnostics.Debug.WriteLine($"DeliveryCost: {settings.DeliveryCost}");
+            System.Diagnostics.Debug.WriteLine($"FreeDeliveryThreshold: {settings.FreeDeliveryThreshold}");
+            System.Diagnostics.Debug.WriteLine($"Packaging1: {settings.Packaging1}");
+
             return View(cart);
         }
 
@@ -130,6 +152,54 @@ namespace PetShop.Controllers
         private bool IsAuthenticated()
         {
             return HttpContext.Session.GetInt32("UserID") != null;
+        }
+        [HttpPost]
+        public async Task<IActionResult> ApplyPromoCode(string promoCode)
+        {
+            var cart = GetCart();
+            if (!cart.Any())
+            {
+                TempData["PromoMessage"] = "Корзина пуста";
+                TempData["PromoSuccess"] = "false";
+                return RedirectToAction("Index");
+            }
+
+            if (string.IsNullOrEmpty(promoCode))
+            {
+                TempData["PromoMessage"] = "Введите промокод";
+                TempData["PromoSuccess"] = "false";
+                return RedirectToAction("Index");
+            }
+
+            var validation = await _promoCodeService.ValidatePromoCodeAsync(promoCode);
+            if (!validation.IsValid)
+            {
+                TempData["PromoMessage"] = validation.Message;
+                TempData["PromoSuccess"] = "false";
+                return RedirectToAction("Index");
+            }
+
+            var settings = await _businessSettingsService.LoadSettingsAsync();
+            var itemsTotal = cart.Sum(item => item.Price * item.Quantity);
+
+            var discount = itemsTotal * (validation.DiscountPercent / 100);
+
+            TempData["PromoMessage"] = validation.Message;
+            TempData["PromoSuccess"] = "true";
+            TempData["Discount"] = discount.ToString();  // сохраняем как строку
+            TempData["AppliedPromoCode"] = promoCode;
+            TempData["AppliedPromoCodeDiscount"] = validation.DiscountPercent.ToString();
+
+            // Сохраняем в сессию для оформления заказа
+            HttpContext.Session.SetString("AppliedPromoCode", promoCode);
+            HttpContext.Session.SetInt32("AppliedPromoCodeId", validation.PromoCodeId ?? 0);
+            HttpContext.Session.SetString("AppliedPromoCodeDiscount", validation.DiscountPercent.ToString());
+
+            return RedirectToAction("Index");
+        }
+        public class ApplyPromoCodeRequest
+        {
+            public string PromoCode { get; set; } = string.Empty;
         }
     }
 }

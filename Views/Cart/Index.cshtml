@@ -3,6 +3,41 @@
 @{
     ViewData["Title"] = "Корзина покупок";
     decimal totalAmount = Model?.Sum(item => item.TotalPrice) ?? 0;
+    int itemsCount = Model?.Sum(item => item.Quantity) ?? 0;
+
+    var deliveryCost = ViewBag.DeliveryCost ?? 7m;
+    var freeThreshold = ViewBag.FreeDeliveryThreshold ?? 100m;
+    var packaging1 = ViewBag.Packaging1 ?? 1.00m;
+    var packaging2_3 = ViewBag.Packaging2_3 ?? 1.50m;
+    var packaging4_5 = ViewBag.Packaging4_5 ?? 2.00m;
+    var packaging6_10 = ViewBag.Packaging6_10 ?? 3.00m;
+    var packaging11Plus = ViewBag.Packaging11Plus ?? 5.00m;
+
+    // Расчёт доставки
+    var delivery = totalAmount >= freeThreshold ? 0 : deliveryCost;
+    
+    // Расчёт упаковки
+    decimal packaging = 0;
+    if (itemsCount == 1) packaging = packaging1;
+    else if (itemsCount <= 3) packaging = packaging2_3;
+    else if (itemsCount <= 5) packaging = packaging4_5;
+    else if (itemsCount <= 10) packaging = packaging6_10;
+    else packaging = packaging11Plus;
+    
+    var total = totalAmount + delivery + packaging;
+    
+    decimal discount = 0;
+    if (TempData["Discount"] != null)
+    {
+        decimal.TryParse(TempData["Discount"].ToString(), out discount);
+    }
+    var promoMessage = TempData["PromoMessage"] as string;
+    var promoSuccess = TempData["PromoSuccess"] as string == "true";
+    decimal appliedDiscountPercent = 0;
+    if (TempData["AppliedPromoCodeDiscount"] != null)
+    {
+        decimal.TryParse(TempData["AppliedPromoCodeDiscount"].ToString(), out appliedDiscountPercent);
+    }
 }
 
 <div class="cart-page">
@@ -64,9 +99,7 @@
                                     </div>
                                     <div class="item-details">
                                         <h4 class="item-name">@item.ProductName</h4>
-                                        <p class="item-price">@item.Price.ToString() BYN
-
-                                        </p>
+                                        <p class="item-price">@item.Price.ToString() BYN</p>
                                     </div>
                                     <div class="item-quantity">
                                         <form asp-action="UpdateQuantity" method="post">
@@ -100,16 +133,51 @@
                         <div class="summary-body">
                             <div class="summary-row">
                                 <span>Товары:</span>
-                                <span>@totalAmount.ToString() BYN</span>
+                                <span>@totalAmount.ToString("N2") BYN</span>
                             </div>
                             <div class="summary-row">
                                 <span>Доставка:</span>
-                                <span>0.00 BYN</span>
+                                <span>@delivery.ToString("N2") BYN @(totalAmount >= freeThreshold ? "(бесплатно)" : "")</span>
                             </div>
-                            <div class="summary-divider"></div>
-                            <div class="summary-total">
-                                <strong>Общая сумма:</strong>
-                                <strong>@totalAmount.ToString() BYN</strong>
+                            <div class="summary-row">
+                                <span>Упаковка:</span>
+                                <span>@packaging.ToString("N2") BYN</span>
+                            </div>
+                            
+                            @if (discount > 0)
+                            {
+                                <div class="summary-row">
+                                    <span>Скидка по промокоду (@appliedDiscountPercent%):</span>
+                                    <span style="color: #dc3545;">-@discount.ToString("N2") BYN</span>
+                                </div>
+                                <div class="summary-divider"></div>
+                                <div class="summary-total">
+                                    <strong>ИТОГО СО СКИДКОЙ:</strong>
+                                    <strong>@((total - discount).ToString("N2")) BYN</strong>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="summary-divider"></div>
+                                <div class="summary-total">
+                                    <strong>Общая сумма:</strong>
+                                    <strong>@total.ToString("N2") BYN</strong>
+                                </div>
+                            }
+                            
+                            <div class="promo-section">
+                                <form asp-action="ApplyPromoCode" method="post">
+                                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                                        <input type="text" name="promoCode" class="form-control" placeholder="Введите промокод" style="flex: 1;">
+                                        <button type="submit" class="btn btn-outline-primary">Применить</button>
+                                    </div>
+                                </form>
+                                @if (promoMessage != null)
+                                {
+                                    <div class="promo-message" style="margin-top: 8px;">
+                                        <span style="color: @(promoSuccess ? "green" : "red")">@promoMessage</span>
+                                    </div>
+                                }
                             </div>
                             
                             <div class="summary-actions">
@@ -133,183 +201,149 @@
 <style>
     .cart-page {
         padding: 2rem 0;
-        background: var(--background);
+        background: #f8f9fa;
         min-height: calc(100vh - 140px);
     }
-
     .cart-header {
         margin-bottom: 2rem;
         padding: 0 1rem;
     }
-
     .back-link {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
-        color: var(--primary);
+        color: #4CAF50;
         text-decoration: none;
         font-weight: 500;
         margin-bottom: 1rem;
     }
-
     .cart-title {
         font-size: 2rem;
         font-weight: 700;
-        color: var(--text);
+        color: #333;
         display: flex;
         align-items: center;
         gap: 1rem;
     }
-
-    /* Empty Cart */
     .empty-cart {
         text-align: center;
         padding: 4rem 2rem;
-        background: var(--surface);
+        background: white;
         border-radius: 20px;
         box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         max-width: 600px;
         margin: 0 auto;
     }
-
     .empty-icon {
         font-size: 4rem;
-        color: var(--text-light);
+        color: #999;
         margin-bottom: 1.5rem;
     }
-
     .empty-cart h2 {
         font-size: 1.5rem;
-        color: var(--text);
         margin-bottom: 1rem;
     }
-
     .empty-cart p {
-        color: var(--text-light);
+        color: #666;
         margin-bottom: 2rem;
     }
-
     .empty-actions {
         display: flex;
         gap: 1rem;
         justify-content: center;
         flex-wrap: wrap;
     }
-
-    /* Cart Content */
     .cart-content {
         display: grid;
         grid-template-columns: 1fr 400px;
         gap: 2rem;
         align-items: start;
     }
-
     .cart-card {
-        background: var(--surface);
+        background: white;
         border-radius: 20px;
         box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         overflow: hidden;
     }
-
     .cart-card-header {
         padding: 1.5rem 2rem;
-        border-bottom: 2px solid var(--border);
-        background: var(--background);
+        border-bottom: 2px solid #e9ecef;
+        background: #f8f9fa;
     }
-
     .cart-card-header h3 {
         margin: 0;
-        color: var(--text);
         font-size: 1.25rem;
     }
-
     .cart-card-body {
         padding: 2rem;
     }
-
-    /* Cart Item */
     .cart-item {
         display: grid;
         grid-template-columns: 80px 1fr auto auto;
         gap: 1.5rem;
         align-items: center;
         padding: 1.5rem 0;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid #e9ecef;
     }
-
     .cart-item:last-child {
         border-bottom: none;
     }
-
     .item-image {
         width: 80px;
         height: 80px;
         border-radius: 12px;
         overflow: hidden;
     }
-
     .item-image img {
         width: 100%;
         height: 100%;
         object-fit: cover;
     }
-
     .no-image {
         width: 100%;
         height: 100%;
-        background: var(--background);
+        background: #f8f9fa;
         display: flex;
         align-items: center;
         justify-content: center;
-        color: var(--text-light);
+        color: #999;
         font-size: 1.5rem;
     }
-
     .item-details {
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
     }
-
     .item-name {
         margin: 0;
         font-size: 1.1rem;
-        color: var(--text);
         font-weight: 600;
     }
-
     .item-price {
         margin: 0;
-        color: var(--text-light);
+        color: #666;
         font-size: 0.9rem;
     }
-
     .quantity-control {
         display: flex;
         align-items: center;
     }
-
     .quantity-input {
         width: 80px;
         padding: 0.5rem;
-        border: 2px solid var(--border);
+        border: 2px solid #e9ecef;
         border-radius: 8px;
         text-align: center;
-        font-size: 0.9rem;
     }
-
     .item-total {
         display: flex;
         flex-direction: column;
         align-items: flex-end;
         gap: 0.5rem;
     }
-
     .total-price {
         font-size: 1.1rem;
-        color: var(--text);
     }
-
     .btn-remove {
         background: none;
         border: none;
@@ -319,69 +353,61 @@
         border-radius: 6px;
         transition: all 0.3s ease;
     }
-
     .btn-remove:hover {
         background: #fef2f2;
         transform: scale(1.1);
     }
-
-    /* Summary */
     .summary-card {
-        background: var(--surface);
+        background: white;
         border-radius: 20px;
         box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         overflow: hidden;
         position: sticky;
         top: 2rem;
     }
-
     .summary-header {
         padding: 1.5rem 2rem;
-        border-bottom: 2px solid var(--border);
-        background: var(--background);
+        border-bottom: 2px solid #e9ecef;
+        background: #f8f9fa;
     }
-
     .summary-header h3 {
         margin: 0;
-        color: var(--text);
         font-size: 1.25rem;
     }
-
     .summary-body {
         padding: 2rem;
     }
-
     .summary-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
         margin-bottom: 1rem;
-        color: var(--text);
     }
-
     .summary-divider {
         height: 1px;
-        background: var(--border);
+        background: #e9ecef;
         margin: 1.5rem 0;
     }
-
     .summary-total {
         display: flex;
         justify-content: space-between;
         align-items: center;
         font-size: 1.2rem;
-        color: var(--text);
         margin-bottom: 2rem;
     }
-
+    .promo-section {
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 1px solid #e9ecef;
+    }
     .summary-actions {
         display: flex;
         flex-direction: column;
         gap: 1rem;
+        margin-top: 20px;
     }
-
     .btn-success {
-        background: var(--primary);
+        background: #4CAF50;
         color: white;
         border: none;
         padding: 1rem 2rem;
@@ -394,16 +420,14 @@
         justify-content: center;
         transition: all 0.3s ease;
     }
-
     .btn-success:hover {
-        background: var(--primary-dark);
+        background: #45a049;
         transform: translateY(-2px);
     }
-
     .btn-outline {
-        background: var(--background);
-        color: var(--text);
-        border: 2px solid var(--border);
+        background: #f8f9fa;
+        color: #333;
+        border: 2px solid #e9ecef;
         padding: 1rem 2rem;
         border-radius: 12px;
         font-weight: 600;
@@ -414,16 +438,26 @@
         justify-content: center;
         transition: all 0.3s ease;
     }
-
     .btn-outline:hover {
-        background: var(--primary-light);
-        color: white;
-        border-color: var(--primary-light);
+        background: #e9ecef;
         transform: translateY(-2px);
     }
-
-    /* Responsive */
-   
-
-
+    @@media (max-width: 900px) {
+        .cart-content {
+            grid-template-columns: 1fr;
+        }
+        .cart-item {
+            grid-template-columns: 80px 1fr;
+            gap: 1rem;
+        }
+        .item-quantity, .item-total {
+            grid-column: span 2;
+            justify-content: flex-start;
+        }
+        .item-total {
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+        }
+    }
 </style>

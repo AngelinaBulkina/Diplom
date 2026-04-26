@@ -36,5 +36,10 @@ namespace PetShop.Models
         // Навигационные свойства
         public virtual User? User { get; set; }
         public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+
+        // Промокод и скидка
+        public int? PromoCodeId { get; set; }
+        public virtual PromoCode? PromoCode { get; set; }
+        public decimal DiscountAmount { get; set; }
     }
 }

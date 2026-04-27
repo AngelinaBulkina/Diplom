@@ -38,8 +38,12 @@ namespace PetShop.Models
         public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
         // Промокод и скидка
-        public int? PromoCodeId { get; set; }
-        public virtual PromoCode? PromoCode { get; set; }
+        [Column(TypeName = "decimal(18,2)")]
         public decimal DiscountAmount { get; set; }
+
+        public int? PromoCodeId { get; set; }
+
+        [ForeignKey("PromoCodeId")]
+        public virtual PromoCode? PromoCode { get; set; }
     }
 }

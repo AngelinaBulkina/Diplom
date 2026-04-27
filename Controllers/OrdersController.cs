@@ -12,11 +12,13 @@ namespace PetShop.Controllers
     {
         private readonly PetShopDbContext _context;
         private readonly BusinessSettingsService _businessSettingsService;
+        private readonly CookieCartService _cartService;
 
-        public OrdersController(PetShopDbContext context, BusinessSettingsService businessSettingsService)
+        public OrdersController(PetShopDbContext context, BusinessSettingsService businessSettingsService, CookieCartService cartService)
         {
             _context = context;
             _businessSettingsService = businessSettingsService;
+            _cartService = cartService;
         }
 
         // =================== СПИСОК ЗАКАЗОВ ===================
@@ -38,16 +40,13 @@ namespace PetShop.Controllers
             int? userId = HttpContext.Session.GetInt32("UserID");
             bool isAdmin = HttpContext.Session.GetString("IsAdmin") == "true";
 
-            // Проверяем авторизацию
             if (userId == null)
             {
                 return RedirectToAction("Login", "Account");
             }
 
-            // Только администратор имеет доступ к этой странице
             if (!isAdmin)
             {
-                // Перенаправляем обычного пользователя в его личный кабинет
                 return RedirectToAction("Index", "Profile");
             }
 
@@ -67,7 +66,6 @@ namespace PetShop.Controllers
                 PageSize = pageSize
             };
 
-            // Для администратора — показываем все заказы
             var viewModel = await GetFilteredOrdersAsync(filter);
             var stats = await GetOrderStatsAsync();
 
@@ -86,9 +84,6 @@ namespace PetShop.Controllers
             return View(viewModel);
         }
 
-        /// <summary>
-        /// Получить статистику по заказам
-        /// </summary>
         private async Task<OrderStats> GetOrderStatsAsync()
         {
             var today = DateTime.Now.Date;
@@ -112,14 +107,31 @@ namespace PetShop.Controllers
         // =================== ОФОРМЛЕНИЕ ЗАКАЗА ===================
         public async Task<IActionResult> Create()
         {
+            var user = _context.Users.Find(HttpContext.Session.GetInt32("UserID"));
+            var order = new Order
+            {
+                ShippingAddress = user?.Address ?? ""
+            };
+            // ===== ОТЛАДКА =====
+            System.Diagnostics.Debug.WriteLine("=== CREATE POST START ===");
+            System.Diagnostics.Debug.WriteLine($"ModelState.IsValid: {ModelState.IsValid}");
+            System.Diagnostics.Debug.WriteLine($"ShippingAddress: {order.ShippingAddress}");
+
+            if (!ModelState.IsValid)
+            {
+                foreach (var error in ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    System.Diagnostics.Debug.WriteLine($"Model Error: {error.ErrorMessage}");
+                }
+            }
+            // ===== КОНЕЦ ОТЛАДКИ =====
             if (!IsAuthenticated())
                 return RedirectToAction("Login", "Account");
 
-            var cart = GetCart();
+            var cart = _cartService.GetCart();
             if (!cart.Any())
                 return RedirectToAction("Index", "Cart");
 
-            // Загружаем настройки из БД
             var settings = await _businessSettingsService.LoadSettingsAsync();
 
             ViewBag.DeliveryCost = settings.DeliveryCost;
@@ -130,7 +142,6 @@ namespace PetShop.Controllers
             ViewBag.Packaging6_10 = settings.Packaging6_10;
             ViewBag.Packaging11Plus = settings.Packaging11Plus;
 
-            // Читаем скидку из СЕССИИ (не из TempData)
             var appliedDiscountPercent = HttpContext.Session.GetString("AppliedPromoCodeDiscount");
             if (!string.IsNullOrEmpty(appliedDiscountPercent))
             {
@@ -139,19 +150,26 @@ namespace PetShop.Controllers
                 var discount = itemsTotal * (discountPercent / 100);
 
                 ViewBag.Discount = discount;
-                ViewBag.AppliedPromoCodeDiscount = discountPercent; 
+                ViewBag.AppliedPromoCodeDiscount = discountPercent;
             }
 
-            var user = _context.Users.Find(HttpContext.Session.GetInt32("UserID"));
-            var order = new Order
-            {
-                ShippingAddress = user?.Address ?? ""
-            };
+            //var user = _context.Users.Find(HttpContext.Session.GetInt32("UserID"));
+            //var order = new Order
+            //{
+            //    ShippingAddress = user?.Address ?? ""
+            //};
 
             ViewBag.CartItems = cart;
             ViewBag.TotalAmount = cart.Sum(item => item.TotalPrice);
 
+            // ===== ОТЛАДКА =====
+            System.Diagnostics.Debug.WriteLine("=== CREATE POST END WITH ERRORS ===");
+            // ===== КОНЕЦ ОТЛАДКИ =====
+
+            ViewBag.CartItems = cart;
+            ViewBag.TotalAmount = cart.Sum(item => item.TotalPrice);
             return View(order);
+
         }
 
         [HttpPost]
@@ -161,7 +179,7 @@ namespace PetShop.Controllers
             if (!IsAuthenticated())
                 return RedirectToAction("Login", "Account");
 
-            var cart = GetCart();
+            var cart = _cartService.GetCart();
             if (!cart.Any())
             {
                 ModelState.AddModelError("", "Корзина пуста");
@@ -175,13 +193,10 @@ namespace PetShop.Controllers
                     var itemsTotal = cart.Sum(item => item.TotalPrice);
                     var itemsCount = cart.Sum(item => item.Quantity);
 
-                    // Загружаем настройки из БД
                     var settings = await _businessSettingsService.LoadSettingsAsync();
 
-                    // Расчёт доставки
                     var deliveryCost = itemsTotal >= settings.FreeDeliveryThreshold ? 0 : settings.DeliveryCost;
 
-                    // Расчёт упаковки
                     decimal packagingCost = 0;
                     if (itemsCount == 1) packagingCost = settings.Packaging1;
                     else if (itemsCount <= 3) packagingCost = settings.Packaging2_3;
@@ -196,22 +211,18 @@ namespace PetShop.Controllers
                     order.TotalAmount = itemsTotal + deliveryCost + packagingCost;
                     order.Status = "Принят";
 
-                    // Применяем промокод из сессии
                     var appliedPromoCode = HttpContext.Session.GetString("AppliedPromoCode");
                     var appliedPromoCodeId = HttpContext.Session.GetInt32("AppliedPromoCodeId");
                     var appliedDiscountPercent = HttpContext.Session.GetString("AppliedPromoCodeDiscount");
 
                     if (!string.IsNullOrEmpty(appliedPromoCode) && appliedPromoCodeId.HasValue)
                     {
-                        if (!string.IsNullOrEmpty(appliedPromoCode) && appliedPromoCodeId.HasValue)
-                        {
-                            var discountPercent = decimal.Parse(appliedDiscountPercent);
-                            order.PromoCodeId = appliedPromoCodeId;
+                        var discountPercent = decimal.Parse(appliedDiscountPercent);
+                        order.PromoCodeId = appliedPromoCodeId;
 
-                            var discount = itemsTotal * (discountPercent / 100);
-                            order.DiscountAmount = discount;
-                            order.TotalAmount -= discount;
-                        }
+                        var discount = itemsTotal * (discountPercent / 100);
+                        order.DiscountAmount = discount;
+                        order.TotalAmount -= discount;
 
                         HttpContext.Session.Remove("AppliedPromoCode");
                         HttpContext.Session.Remove("AppliedPromoCodeId");
@@ -241,7 +252,16 @@ namespace PetShop.Controllers
                     }
 
                     await _context.SaveChangesAsync();
-                    ClearCart();
+
+                    // ===== ОТЛАДКА =====
+                    System.Diagnostics.Debug.WriteLine("Before clearing cart");
+                    // ===== КОНЕЦ ОТЛАДКИ =====
+
+                    _cartService.ClearCart();
+
+                    // ===== ОТЛАДКА =====
+                    System.Diagnostics.Debug.WriteLine("After clearing cart, before redirect");
+                    // ===== КОНЕЦ ОТЛАДКИ =====
 
                     return RedirectToAction("Confirm", new { id = order.OrderID });
                 }
@@ -296,20 +316,6 @@ namespace PetShop.Controllers
                 return Forbid();
 
             return View(order);
-        }
-
-        private List<CartItem> GetCart()
-        {
-            var cartJson = HttpContext.Session.GetString("Cart");
-            if (string.IsNullOrEmpty(cartJson))
-                return new List<CartItem>();
-
-            return JsonSerializer.Deserialize<List<CartItem>>(cartJson) ?? new List<CartItem>();
-        }
-
-        private void ClearCart()
-        {
-            HttpContext.Session.Remove("Cart");
         }
 
         private bool IsAuthenticated()

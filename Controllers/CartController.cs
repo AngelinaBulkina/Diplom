@@ -13,12 +13,13 @@ namespace PetShop.Controllers
         private readonly PetShopDbContext _context;
         private readonly PromoCodeService _promoCodeService;
         private readonly BusinessSettingsService _businessSettingsService;
-
-        public CartController(PetShopDbContext context, PromoCodeService promoCodeService, BusinessSettingsService businessSettingsService)
+        private readonly CookieCartService _cartService;
+        public CartController(PetShopDbContext context, PromoCodeService promoCodeService, BusinessSettingsService businessSettingsService, CookieCartService cartService)
         {
             _context = context;
             _promoCodeService = promoCodeService;
             _businessSettingsService = businessSettingsService;
+            _cartService = cartService;
         }
 
         // GET: Cart
@@ -27,7 +28,7 @@ namespace PetShop.Controllers
             if (!IsAuthenticated())
                 return RedirectToAction("Login", "Account");
 
-            var cart = GetCart();
+            var cart = _cartService.GetCart();
 
             // Загружаем настройки бизнеса
             var settings = await _businessSettingsService.LoadSettingsAsync();
@@ -61,7 +62,7 @@ namespace PetShop.Controllers
             if (product.StockQuantity < quantity)
                 return Json(new { success = false, message = "Недостаточно товара на складе" });
 
-            var cart = GetCart();
+            var cart = _cartService.GetCart();
             var cartItem = cart.FirstOrDefault(item => item.ProductID == id);
 
             if (cartItem != null)
@@ -80,9 +81,9 @@ namespace PetShop.Controllers
                 });
             }
 
-            SaveCart(cart);
+            _cartService.SaveCart(cart);
 
-            return Json(new { success = true, message = "Товар добавлен в корзину", cartCount = cart.Sum(item => item.Quantity) });
+            return Json(new { success = true, message = "Товар добавлен в корзину", cartCount = _cartService.GetCartCount() });
         }
 
         // POST: Cart/UpdateQuantity/5
@@ -95,13 +96,13 @@ namespace PetShop.Controllers
             if (quantity <= 0)
                 return RemoveFromCart(id);
 
-            var cart = GetCart();
+            var cart = _cartService.GetCart();
             var cartItem = cart.FirstOrDefault(item => item.ProductID == id);
 
             if (cartItem != null)
             {
                 cartItem.Quantity = quantity;
-                SaveCart(cart);
+                _cartService.SaveCart(cart);
             }
 
             return RedirectToAction("Index");
@@ -114,40 +115,37 @@ namespace PetShop.Controllers
             if (!IsAuthenticated())
                 return RedirectToAction("Login", "Account");
 
-            var cart = GetCart();
+            var cart = _cartService.GetCart();
             var cartItem = cart.FirstOrDefault(item => item.ProductID == id);
 
             if (cartItem != null)
             {
                 cart.Remove(cartItem);
-                SaveCart(cart);
+                _cartService.SaveCart(cart);
             }
 
             return RedirectToAction("Index");
         }
 
-        // GET: Cart/GetCartCount
         public IActionResult GetCartCount()
         {
-            var cart = GetCart();
-            var count = cart.Sum(item => item.Quantity);
+            var count = _cartService.GetCartCount();
             return Json(new { count });
         }
+        //private List<CartItem> GetCart()
+        //{
+        //    var cartJson = HttpContext.Session.GetString("Cart");
+        //    if (string.IsNullOrEmpty(cartJson))
+        //        return new List<CartItem>();
 
-        private List<CartItem> GetCart()
-        {
-            var cartJson = HttpContext.Session.GetString("Cart");
-            if (string.IsNullOrEmpty(cartJson))
-                return new List<CartItem>();
+        //    return JsonSerializer.Deserialize<List<CartItem>>(cartJson) ?? new List<CartItem>();
+        //}
 
-            return JsonSerializer.Deserialize<List<CartItem>>(cartJson) ?? new List<CartItem>();
-        }
-
-        private void SaveCart(List<CartItem> cart)
-        {
-            var cartJson = JsonSerializer.Serialize(cart);
-            HttpContext.Session.SetString("Cart", cartJson);
-        }
+        //private void SaveCart(List<CartItem> cart)
+        //{
+        //    var cartJson = JsonSerializer.Serialize(cart);
+        //    HttpContext.Session.SetString("Cart", cartJson);
+        //}
 
         private bool IsAuthenticated()
         {
@@ -156,7 +154,8 @@ namespace PetShop.Controllers
         [HttpPost]
         public async Task<IActionResult> ApplyPromoCode(string promoCode)
         {
-            var cart = GetCart();
+            var cart = _cartService.GetCart();  // ← ИСПРАВЛЕНО: используем сервис
+
             if (!cart.Any())
             {
                 TempData["PromoMessage"] = "Корзина пуста";
@@ -186,7 +185,7 @@ namespace PetShop.Controllers
 
             TempData["PromoMessage"] = validation.Message;
             TempData["PromoSuccess"] = "true";
-            TempData["Discount"] = discount.ToString();  // сохраняем как строку
+            TempData["Discount"] = discount.ToString();
             TempData["AppliedPromoCode"] = promoCode;
             TempData["AppliedPromoCodeDiscount"] = validation.DiscountPercent.ToString();
 
@@ -227,7 +226,7 @@ namespace PetShop.Controllers
             }
 
             // Получаем текущую корзину
-            var cart = GetCart();
+            var cart = _cartService.GetCart();
             int addedCount = 0;
             int notAvailableCount = 0;
 
@@ -266,7 +265,7 @@ namespace PetShop.Controllers
                 addedCount++;
             }
 
-            SaveCart(cart);
+            _cartService.SaveCart(cart);  // ← ИСПРАВЛЕНО
 
             // Формируем сообщение для пользователя
             if (notAvailableCount > 0)
@@ -279,6 +278,6 @@ namespace PetShop.Controllers
             }
 
             return RedirectToAction("Index", "Cart");
-        }
+        }   
     }
 }

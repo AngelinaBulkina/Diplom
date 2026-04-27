@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using PetShop.Data;
 using PetShop.Models;
+using PetShop.Services;
 
 namespace PetShop.Controllers
 {
@@ -71,6 +72,7 @@ namespace PetShop.Controllers
         }
 
         // Остальные методы остаются без изменений
+        // GET: Products/Details/5
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -82,6 +84,17 @@ namespace PetShop.Controllers
 
             if (product == null)
                 return NotFound();
+
+            // Добавляем запись в историю просмотров
+            var userId = HttpContext.Session.GetInt32("UserID");
+            if (userId.HasValue)
+            {
+                var viewHistoryService = HttpContext.RequestServices.GetService<Services.ViewHistoryService>();
+                if (viewHistoryService != null)
+                {
+                    await viewHistoryService.AddViewAsync(userId.Value, product.ProductID);
+                }
+            }
 
             return View(product);
         }
@@ -252,5 +265,7 @@ namespace PetShop.Controllers
         {
             return RedirectToAction("Index", new { searchTerm = searchTerm });
         }
+
+
     }
 }

@@ -36,6 +36,7 @@ builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<ClientService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<PromoCodeService>();
+builder.Services.AddScoped<ViewHistoryService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>

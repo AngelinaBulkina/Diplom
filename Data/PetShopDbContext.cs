@@ -18,6 +18,7 @@ namespace PetShop.Data
         public DbSet<LoginAttempt> LoginAttempts { get; set; }
         public DbSet<BusinessSetting> BusinessSettings { get; set; }
         public DbSet<PromoCode> PromoCodes { get; set; }
+        public DbSet<ProductViewHistory> ProductViewHistories { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Связи между таблицами

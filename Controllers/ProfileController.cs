@@ -371,5 +371,60 @@ namespace PetShop.Controllers
                 currentPage = page
             });
         }
+        // GET: Profile/GetViewHistory
+        [HttpGet]
+        public async Task<IActionResult> GetViewHistory()
+        {
+            // Проверяем авторизацию
+            if (!IsAuthenticated())
+            {
+                return Json(new { success = false, message = "Не авторизован" });
+            }
+
+            var userId = GetCurrentUserId();
+
+            var history = await _context.ProductViewHistories
+                .Include(h => h.Product)
+                .ThenInclude(p => p.Category)
+                .Where(h => h.UserId == userId)
+                .OrderByDescending(h => h.ViewedAt)
+                .Take(10)
+                .Select(h => new ViewHistoryViewModel
+                {
+                    ProductId = h.ProductId,
+                    ProductName = h.Product != null ? h.Product.Name : "Товар удалён",
+                    Price = h.Product != null ? h.Product.Price : 0,
+                    PhotoBase64 = h.Product != null ? h.Product.PhotoBase64 : null,
+                    ViewedAt = h.ViewedAt,
+                    CategoryName = h.Product != null && h.Product.Category != null ? h.Product.Category.Name : "",
+                    StockQuantity = h.Product != null ? h.Product.StockQuantity : 0
+                })
+                .ToListAsync();
+
+            return Json(new { success = true, history = history });
+        }
+        // POST: Profile/ClearViewHistory
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ClearViewHistory()
+        {
+            // Проверяем авторизацию
+            if (!IsAuthenticated())
+            {
+                return Json(new { success = false, message = "Не авторизован" });
+            }
+
+            var userId = GetCurrentUserId();
+
+            // Удаляем все записи истории для этого пользователя
+            var history = await _context.ProductViewHistories
+                .Where(h => h.UserId == userId)
+                .ToListAsync();
+
+            _context.ProductViewHistories.RemoveRange(history);
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true, message = "История очищена" });
+        }
     }
 }

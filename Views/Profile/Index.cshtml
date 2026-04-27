@@ -52,6 +52,12 @@
                         <span class="orders-count">@Model.OrdersCount</span>
                     </a>
                 </li>
+                <li class="tab-item @(activeTab == "history" ? "active" : "")">
+                    <a href="#history-tab" class="tab-link" data-tab="history">
+                        <i class="bi bi-clock-history"></i>
+                        История просмотров
+                    </a>
+                </li>
             </ul>
         </div>
 
@@ -193,6 +199,27 @@
 
                     <!-- Пагинация -->
                     <div id="paginationContainer" class="pagination" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+                <!-- Вкладка 3: История просмотров -->
+        <div id="history-tab" class="tab-content @(activeTab == "history" ? "active" : "")">
+            <div class="profile-card history-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-clock-history"></i> История просмотренных товаров</h3>
+                    <button id="clearHistoryBtn" class="btn-clear-history">
+                        <i class="bi bi-trash"></i> Очистить историю
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div id="historyContainer">
+                        <div class="text-center" style="padding: 40px;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Загрузка...</span>
+                            </div>
+                            <p class="mt-2">Загрузка истории...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -439,6 +466,7 @@
         }
 
         // Переключение вкладок с сохранением фильтров
+                // Переключение вкладок с сохранением фильтров
         function initTabs() {
             const tabLinks = document.querySelectorAll('.tab-link');
             
@@ -461,25 +489,134 @@
                     document.getElementById(tabId + '-tab').classList.add('active');
                     this.closest('.tab-item').classList.add('active');
                     
-                    // Если переключились на вкладку заказов - обновляем их
+                    // Если переключились на нужную вкладку - загружаем данные
                     if (tabId === 'orders') {
                         loadOrders();
+                    } else if (tabId === 'history') {
+                        loadViewHistory();
                     }
                 });
             });
         }
 
-        // Инициализация при загрузке страницы
+                // Инициализация при загрузке страницы
         document.addEventListener('DOMContentLoaded', function() {
             initFilters();
             initTabs();
             
-            // Если активная вкладка - заказы, загружаем их
-            const activeTab = document.querySelector('.tab-content.active')?.id;
-            if (activeTab === 'orders-tab') {
+            // Получаем ID активной вкладки
+            const activeTabElement = document.querySelector('.tab-content.active');
+            const activeTabId = activeTabElement?.id;
+            
+            if (activeTabId === 'orders-tab') {
                 loadOrders();
+            } else if (activeTabId === 'history-tab') {
+                loadViewHistory();
             }
         });
+
+                // === ФУНКЦИИ ДЛЯ ИСТОРИИ ПРОСМОТРОВ ===
+        
+        // Загрузка истории просмотров
+        async function loadViewHistory() {
+            const container = document.getElementById('historyContainer');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="text-center" style="padding: 40px;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Загрузка...</span>
+                    </div>
+                    <p class="mt-2">Загрузка истории...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/Profile/GetViewHistory');
+                const data = await response.json();
+
+                if (data.success && data.history && data.history.length > 0) {
+                    renderViewHistory(data.history);
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-history">
+                            <i class="bi bi-clock-history"></i>
+                            <p>Вы ещё не просматривали товары</p>
+                            <a href="/Products/Index" class="btn btn-primary">Перейти к товарам</a>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки истории:', error);
+                container.innerHTML = `<div class="text-center text-danger">Ошибка загрузки истории</div>`;
+            }
+        }
+
+        // Отображение истории просмотров
+        function renderViewHistory(history) {
+            const container = document.getElementById('historyContainer');
+            
+            let html = '<div class="history-grid">';
+            
+            for (const item of history) {
+                const imageSrc = item.photoBase64 ? `data:image/png;base64,${item.photoBase64}` : '/images/no-image.webp';
+                const viewedDate = new Date(item.viewedAt).toLocaleDateString('ru-RU');
+                const inStock = item.stockQuantity > 0;
+                
+                html += `
+                    <a href="/Products/Details/${item.productId}" class="history-item">
+                        <img src="${imageSrc}" class="history-item-image" alt="${escapeHtml(item.productName)}" onerror="this.src='/images/no-image.webp'">
+                        <div class="history-item-info">
+                            <div class="history-item-name" title="${escapeHtml(item.productName)}">${escapeHtml(item.productName)}</div>
+                            <div class="history-item-price">${item.price.toLocaleString()} BYN</div>
+                            <div class="history-item-date">Просмотр: ${viewedDate}</div>
+                            ${!inStock ? '<div class="history-item-stock out">Нет в наличии</div>' : ''}
+                        </div>
+                    </a>
+                `;
+            }
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        // Очистка истории просмотров
+        async function clearViewHistory() {
+            if (!confirm('Вы уверены, что хотите очистить историю просмотров?')) return;
+            
+            try {
+                const response = await fetch('/Profile/ClearViewHistory', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    loadViewHistory();
+                    showNotification('История просмотров очищена', 'success');
+                } else {
+                    showNotification(data.message || 'Ошибка очистки', 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showNotification('Ошибка очистки истории', 'error');
+            }
+        }
+
+        // Добавляем обработчик для кнопки очистки истории
+        document.getElementById('clearHistoryBtn')?.addEventListener('click', clearViewHistory);
+
+        // Функция escapeHtml для безопасности
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
     </script>
 }
 <style>
@@ -887,5 +1024,98 @@
             padding: 0.75rem;
             font-size: 0.85rem;
         }
+    }
+        .btn-clear-history {
+        background: none;
+        border: 1px solid #dc2626;
+        color: #dc2626;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        transition: all 0.2s;
+    }
+
+    .btn-clear-history:hover {
+        background: #dc2626;
+        color: white;
+    }
+
+    .history-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+
+    .history-item {
+        background: var(--background);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: transform 0.2s;
+        text-decoration: none;
+        color: var(--text);
+        border: 1px solid var(--border);
+    }
+
+    .history-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .history-item-image {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        background: #f0f0f0;
+    }
+
+    .history-item-info {
+        padding: 0.75rem;
+    }
+
+    .history-item-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .history-item-price {
+        color: var(--primary);
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+
+    .history-item-date {
+        font-size: 0.7rem;
+        color: var(--text-light);
+        margin-top: 0.25rem;
+    }
+
+    .empty-history {
+        text-align: center;
+        padding: 40px;
+        color: var(--text-light);
+    }
+
+    .empty-history i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        opacity: 0.5;
+    }
+        .history-item-stock.out {
+        font-size: 0.7rem;
+        color: #dc2626;
+        margin-top: 0.25rem;
+    }
+    
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
     }
 </style>

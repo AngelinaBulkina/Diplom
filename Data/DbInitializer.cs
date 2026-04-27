@@ -7,7 +7,7 @@ namespace PetShop.Data
     {
         public static void Initialize(PetShopDbContext context)
         {
-            context.Database.EnsureCreated();
+            //context.Database.EnsureCreated();
             CreatePromoCodesTable(context);
 
             // Проверяем, есть ли уже категории

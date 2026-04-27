@@ -1,0 +1,891 @@
+﻿@model ProfileViewModel
+@using PetShop.Models
+@{
+    var orders = ViewBag.Orders as List<UserOrderListItem> ?? new List<UserOrderListItem>();
+    var changePasswordModel = ViewBag.ChangePasswordModel as ChangePasswordViewModel ?? new ChangePasswordViewModel();
+    var activeTab = ViewBag.ActiveTab ?? "profile";
+}
+
+<div class="profile-page">
+    <div class="container">
+        <div class="profile-header">
+            <h1 class="profile-title">
+                <i class="bi bi-person-circle"></i>
+                Личный кабинет
+            </h1>
+            <p class="profile-subtitle">Управление данными и заказами</p>
+        </div>
+
+        <!-- Уведомления -->
+        @if (TempData["ProfileSuccess"] != null)
+        {
+            <div class="alert alert-success">
+                <i class="bi bi-check-circle"></i> @TempData["ProfileSuccess"]
+            </div>
+        }
+        @if (TempData["PasswordSuccess"] != null)
+        {
+            <div class="alert alert-success">
+                <i class="bi bi-check-circle"></i> @TempData["PasswordSuccess"]
+            </div>
+        }
+        @if (TempData["PasswordError"] != null)
+        {
+            <div class="alert alert-danger">
+                <i class="bi bi-exclamation-triangle"></i> @TempData["PasswordError"]
+            </div>
+        }
+
+        <!-- Вкладки -->
+        <div class="profile-tabs">
+            <ul class="tabs-nav" role="tablist">
+                <li class="tab-item @(activeTab == "profile" ? "active" : "")">
+                    <a href="#profile-tab" class="tab-link" data-tab="profile">
+                        <i class="bi bi-person"></i>
+                        Мои данные
+                    </a>
+                </li>
+                <li class="tab-item @(activeTab == "orders" ? "active" : "")">
+                    <a href="#orders-tab" class="tab-link" data-tab="orders">
+                        <i class="bi bi-bag-check"></i>
+                        Мои заказы
+                        <span class="orders-count">@Model.OrdersCount</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Вкладка 1: Мои данные -->
+        <div id="profile-tab" class="tab-content @(activeTab == "profile" ? "active" : "")">
+            <div class="profile-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-pencil-square"></i> Редактирование профиля</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="UpdateProfile" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="UserId" />
+                        <input type="hidden" asp-for="RegistrationDate" />
+                        <input type="hidden" asp-for="OrdersCount" />
+                        <input type="hidden" asp-for="TotalSpent" />
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label asp-for="FullName" class="form-label">
+                                    <i class="bi bi-person"></i> ФИО
+                                </label>
+                                <input asp-for="FullName" class="form-control" />
+                                <span asp-validation-for="FullName" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label asp-for="Email" class="form-label">
+                                    <i class="bi bi-envelope"></i> Email
+                                </label>
+                                <input asp-for="Email" type="email" class="form-control" />
+                                <span asp-validation-for="Email" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label asp-for="Phone" class="form-label">
+                                    <i class="bi bi-telephone"></i> Телефон
+                                </label>
+                                <input asp-for="Phone" class="form-control" />
+                                <span asp-validation-for="Phone" class="text-danger"></span>
+                            </div>
+
+                            <div class="form-group">
+                                <label asp-for="Address" class="form-label">
+                                    <i class="bi bi-geo-alt"></i> Адрес доставки
+                                </label>
+                                <textarea asp-for="Address" class="form-control" rows="3"></textarea>
+                                <span asp-validation-for="Address" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-label">Дата регистрации:</span>
+                            <span class="info-value">@Model.RegistrationDate.ToString("dd.MM.yyyy")</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Всего заказов:</span>
+                            <span class="info-value">@Model.OrdersCount</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Общая сумма покупок:</span>
+                            <span class="info-value">@Model.TotalSpent.ToString("N0") BYN</span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i> Сохранить изменения
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Форма смены пароля -->
+            <!-- Форма смены пароля -->
+            <div class="profile-card password-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-shield-lock"></i> Смена пароля</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="ChangePassword" method="post" id="changePasswordForm">
+                        @Html.AntiForgeryToken()
+                        <div class="form-group">
+                            <label class="form-label">
+                                <i class="bi bi-key"></i> Текущий пароль
+                            </label>
+                            <input type="password" name="CurrentPassword" class="form-control" />
+                            <span class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Новый пароль</label>
+                            <input type="password" name="NewPassword" class="form-control" />
+                            <span class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Подтверждение пароля</label>
+                            <input type="password" name="ConfirmNewPassword" class="form-control" />
+                            <span class="text-danger"></span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-secondary">
+                                <i class="bi bi-arrow-repeat"></i> Сменить пароль
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Вкладка 2: Мои заказы -->
+        <div id="orders-tab" class="tab-content @(activeTab == "orders" ? "active" : "")">
+            <div class="profile-card orders-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-list-check"></i> История заказов</h3>
+                </div>
+                <div class="card-body">
+                    <!-- Фильтры -->
+                    <div class="orders-filters" id="ordersFilters">
+                        <button type="button" class="filter-btn" data-status="">Все</button>
+                        <button type="button" class="filter-btn" data-status="Принят">Принят</button>
+                        <button type="button" class="filter-btn" data-status="Сформирован">Сформирован</button>
+                        <button type="button" class="filter-btn" data-status="Готов к выдаче">Готов к выдаче</button>
+                        <button type="button" class="filter-btn" data-status="Выполнен">Выполнен</button>
+                        <button type="button" class="filter-btn" data-status="Отменен">Отменен</button>
+                    </div>
+
+                    <!-- Контейнер для таблицы заказов -->
+                    <div id="ordersContainer">
+                        <div class="text-center" style="padding: 40px;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Загрузка...</span>
+                            </div>
+                            <p class="mt-2">Загрузка заказов...</p>
+                        </div>
+                    </div>
+
+                    <!-- Пагинация -->
+                    <div id="paginationContainer" class="pagination" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetStatusClass(string status)
+    {
+        switch (status)
+        {
+            case "Принят": return "status-pending";
+            case "Сформирован": return "status-processing";
+            case "Готов к выдаче": return "status-ready";
+            case "Выполнен": return "status-completed";
+            case "Отменен": return "status-cancelled";
+            default: return "";
+        }
+    }
+}
+
+@section Scripts {
+    <script>
+        // Переключение вкладок
+        document.querySelectorAll('.tab-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const tabId = this.getAttribute('data-tab');
+                
+                // Скрываем все вкладки
+                document.querySelectorAll('.tab-content').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                // Убираем активный класс со всех кнопок
+                document.querySelectorAll('.tab-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                
+                // Показываем выбранную вкладку
+                document.getElementById(tabId + '-tab').classList.add('active');
+                this.closest('.tab-item').classList.add('active');
+                
+                // Обновляем URL без перезагрузки (опционально)
+                const url = new URL(window.location.href);
+                url.searchParams.set('tab', tabId);
+                window.history.pushState({}, '', url);
+            });
+        });
+        
+        // При загрузке страницы проверяем параметр tab в URL
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tabParam = urlParams.get('tab');
+            if (tabParam && (tabParam === 'profile' || tabParam === 'orders')) {
+                const activeTab = document.querySelector(`.tab-link[data-tab="${tabParam}"]`);
+                if (activeTab) {
+                    activeTab.click();
+                }
+            }
+        });
+        // Переменные для пагинации
+        let currentOrdersPage = 1;
+        let currentOrdersStatus = '';
+        let totalOrdersPages = 1;
+        const pageSize = 10;
+
+        // Функция загрузки заказов через AJAX
+        async function loadOrders() {
+            const container = document.getElementById('ordersContainer');
+            if (!container) return;
+
+            // Показываем загрузку
+            container.innerHTML = `
+                <div class="text-center" style="padding: 40px;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Загрузка...</span>
+                    </div>
+                    <p class="mt-2">Загрузка заказов...</p>
+                </div>
+            `;
+
+            try {
+                const url = `/Profile/GetUserOrdersJson?status=${encodeURIComponent(currentOrdersStatus)}&page=${currentOrdersPage}&pageSize=${pageSize}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.success) {
+                    totalOrdersPages = data.totalPages;
+                    renderOrdersTable(data.orders);
+                    renderPagination();
+                } else {
+                    container.innerHTML = `<div class="text-center text-danger">Ошибка загрузки заказов</div>`;
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                container.innerHTML = `<div class="text-center text-danger">Ошибка загрузки заказов</div>`;
+            }
+        }
+
+        // Функция отображения таблицы заказов
+        function renderOrdersTable(orders) {
+            const container = document.getElementById('ordersContainer');
+            
+            if (!orders || orders.length === 0) {
+                container.innerHTML = `
+                    <div class="no-orders">
+                        <i class="bi bi-bag-x"></i>
+                        <p>У вас пока нет заказов</p>
+                        <a href="/Products/Index" class="btn btn-primary">
+                            Перейти к покупкам
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            // Формируем таблицу
+            let html = `
+                <div class="orders-table-container">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>№ заказа</th>
+                                <th>Дата</th>
+                                <th>Статус</th>
+                                <th>Сумма</th>
+                                <th>Товаров</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            for (const order of orders) {
+                const statusClass = getStatusClass(order.status);
+                html += `
+                    <tr>
+                        <td>#${order.orderID}</td>
+                        <td>${new Date(order.orderDate).toLocaleString('ru-RU')}</td>
+                        <td>
+                            <span class="status-badge ${statusClass}">
+                                ${order.status}
+                            </span>
+                        </td>
+                        <td>${order.totalAmount.toLocaleString()} BYN</td>
+                        <td>${order.itemsCount} шт.</td>
+                        <td>
+                            <a href="/Profile/OrderDetails/${order.orderID}" class="btn-details">
+                                <i class="bi bi-eye"></i> Детали
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        // Функция отображения пагинации
+        function renderPagination() {
+            const paginationContainer = document.getElementById('paginationContainer');
+            if (!paginationContainer) return;
+
+            if (totalOrdersPages <= 1) {
+                paginationContainer.style.display = 'none';
+                return;
+            }
+
+            paginationContainer.style.display = 'flex';
+            let html = '';
+
+            // Первая страница
+            if (currentOrdersPage > 1) {
+                html += `<a href="#" onclick="goToOrdersPage(1); return false;">«</a>`;
+                html += `<a href="#" onclick="goToOrdersPage(${currentOrdersPage - 1}); return false;">‹</a>`;
+            }
+
+            // Номера страниц
+            let startPage = Math.max(1, currentOrdersPage - 2);
+            let endPage = Math.min(totalOrdersPages, currentOrdersPage + 2);
+
+            for (let i = startPage; i <= endPage; i++) {
+                if (i === currentOrdersPage) {
+                    html += `<span class="current">${i}</span>`;
+                } else {
+                    html += `<a href="#" onclick="goToOrdersPage(${i}); return false;">${i}</a>`;
+                }
+            }
+
+            // Последняя страница
+            if (currentOrdersPage < totalOrdersPages) {
+                html += `<a href="#" onclick="goToOrdersPage(${currentOrdersPage + 1}); return false;">›</a>`;
+                html += `<a href="#" onclick="goToOrdersPage(${totalOrdersPages}); return false;">»</a>`;
+            }
+
+            paginationContainer.innerHTML = html;
+        }
+
+        // Переход на страницу
+        function goToOrdersPage(page) {
+            if (page < 1 || page > totalOrdersPages) return;
+            currentOrdersPage = page;
+            loadOrders();
+        }
+
+        // Получение класса статуса
+        function getStatusClass(status) {
+            switch(status) {
+                case 'Принят': return 'status-pending';
+                case 'Сформирован': return 'status-processing';
+                case 'Готов к выдаче': return 'status-ready';
+                case 'Выполнен': return 'status-completed';
+                case 'Отменен': return 'status-cancelled';
+                default: return '';
+            }
+        }
+
+        // Обработчики фильтров
+        function initFilters() {
+            const filterButtons = document.querySelectorAll('#ordersFilters .filter-btn');
+            
+            filterButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Убираем активный класс со всех кнопок
+                    filterButtons.forEach(b => b.classList.remove('active'));
+                    // Добавляем активный класс на текущую
+                    this.classList.add('active');
+                    
+                    // Обновляем статус и страницу
+                    currentOrdersStatus = this.dataset.status;
+                    currentOrdersPage = 1;
+                    
+                    // Загружаем заказы
+                    loadOrders();
+                });
+            });
+        }
+
+        // Переключение вкладок с сохранением фильтров
+        function initTabs() {
+            const tabLinks = document.querySelectorAll('.tab-link');
+            
+            tabLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    // Скрываем все вкладки
+                    document.querySelectorAll('.tab-content').forEach(tab => {
+                        tab.classList.remove('active');
+                    });
+                    
+                    // Убираем активный класс со всех кнопок
+                    document.querySelectorAll('.tab-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    
+                    // Показываем выбранную вкладку
+                    document.getElementById(tabId + '-tab').classList.add('active');
+                    this.closest('.tab-item').classList.add('active');
+                    
+                    // Если переключились на вкладку заказов - обновляем их
+                    if (tabId === 'orders') {
+                        loadOrders();
+                    }
+                });
+            });
+        }
+
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            initFilters();
+            initTabs();
+            
+            // Если активная вкладка - заказы, загружаем их
+            const activeTab = document.querySelector('.tab-content.active')?.id;
+            if (activeTab === 'orders-tab') {
+                loadOrders();
+            }
+        });
+    </script>
+}
+<style>
+    .profile-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .profile-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .profile-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .profile-subtitle {
+        color: var(--text-light);
+        font-size: 1rem;
+    }
+
+    /* Уведомления */
+    .alert {
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .alert-success {
+        background: rgba(16, 185, 129, 0.1);
+        border: 1px solid var(--primary);
+        color: var(--primary-dark);
+    }
+
+    .alert-danger {
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid #ef4444;
+        color: #dc2626;
+    }
+
+    /* Вкладки */
+    .profile-tabs {
+        margin-bottom: 2rem;
+    }
+
+    .tabs-nav {
+        display: flex;
+        gap: 0.5rem;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 0.5rem;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+
+    .tab-item {
+        flex: 1;
+    }
+
+    .tab-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 1rem;
+        border-radius: 12px;
+        text-decoration: none;
+        color: var(--text-light);
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .tab-link:hover {
+        background: var(--primary-light);
+        color: white;
+    }
+
+    .tab-item.active .tab-link {
+        background: var(--primary);
+        color: white;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .orders-count {
+        background: rgba(255,255,255,0.2);
+        border-radius: 20px;
+        padding: 0.1rem 0.5rem;
+        font-size: 0.75rem;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @@keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Карточки */
+    .profile-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 2rem;
+    }
+
+    .card-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .card-body {
+        padding: 2rem;
+    }
+
+    /* Форма */
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .form-control {
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: var(--background);
+        font-family: inherit;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    textarea.form-control {
+        resize: vertical;
+        min-height: 80px;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: var(--text-light);
+    }
+
+    .info-value {
+        font-weight: 500;
+        color: var(--primary);
+    }
+
+    .form-actions {
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 2px solid var(--border);
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+    }
+
+    .text-danger {
+        color: #ef4444;
+        font-size: 0.8rem;
+        margin-top: 0.25rem;
+    }
+
+    /* Стили для заказов */
+    .orders-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .filter-btn {
+        padding: 0.5rem 1rem;
+        background: var(--background);
+        border: 2px solid var(--border);
+        border-radius: 30px;
+        text-decoration: none;
+        color: var(--text);
+        font-size: 0.85rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover
+    .filter-btn.active {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+    .orders-table-container {
+        overflow-x: auto;
+    }
+
+    .orders-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .orders-table th
+    .orders-table td {
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .orders-table th {
+        background: var(--background);
+        font-weight: 600;
+        color: var(--text-light);
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .status-pending { background: #fff3e0; color: #e65100; }
+    .status-processing { background: #e3f2fd; color: #1565c0; }
+    .status-ready { background: #e0f2f1; color: #00695c; }
+    .status-completed { background: #e8f5e9; color: #2e7d32; }
+    .status-cancelled { background: #ffebee; color: #c62828; }
+
+    .btn-details {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.4rem 0.8rem;
+        background: var(--background);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        text-decoration: none;
+        color: var(--text);
+        font-size: 0.8rem;
+        transition: all 0.2s;
+    }
+
+    .btn-details:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+    }
+
+    .no-orders {
+        text-align: center;
+        padding: 3rem;
+        color: var(--text-light);
+    }
+
+    .no-orders i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    /* Пагинация */
+    .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .pagination a
+    .pagination span {
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        text-decoration: none;
+        color: var(--text);
+        background: var(--background);
+        border: 1px solid var(--border);
+    }
+
+    .pagination a:hover {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+    .pagination .current {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+    }
+
+    .password-card {
+        margin-top: 1rem;
+    }
+
+    /* Адаптивность */
+    @@media (max-width: 768px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .tabs-nav {
+            flex-direction: column;
+        }
+        
+        .tab-link {
+            justify-content: center;
+        }
+        
+        .card-body {
+            padding: 1.5rem;
+        }
+        
+        .orders-table th,
+        .orders-table td {
+            padding: 0.75rem;
+            font-size: 0.85rem;
+        }
+    }
+</style>

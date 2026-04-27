@@ -1,0 +1,581 @@
+﻿@model PetShop.Models.Order
+
+@{
+    ViewData["Title"] = $"Детали заказа #{Model.OrderID}";
+    var itemsTotal = Model.OrderItems.Sum(item => item.Price * item.Quantity);
+}
+
+<div class="order-details-page">
+    <div class="container">
+        <div class="details-header">
+            <a asp-action="Index" asp-route-tab="orders" class="back-link">
+                <i class="bi bi-arrow-left"></i>
+                Назад к моим заказам
+            </a>
+            <h1 class="details-title">
+                <i class="bi bi-receipt"></i>
+                Детали заказа #@Model.OrderID
+            </h1>
+            <p class="details-date">от @Model.OrderDate.ToString("dd.MM.yyyy HH:mm")</p>
+        </div>
+
+        <div class="details-content">
+            <!-- Карточка статуса -->
+            <div class="status-card @GetStatusCardClass(Model.Status)">
+                <div class="status-icon">
+                    <i class="@GetStatusIcon(Model.Status)"></i>
+                </div>
+                <div class="status-info">
+                    <div class="status-label">Статус заказа</div>
+                    <div class="status-value">@Model.Status</div>
+                </div>
+            </div>
+
+            <div class="details-grid">
+                <!-- Информация о доставке -->
+                <div class="info-card">
+                    <div class="card-header">
+                        <h3><i class="bi bi-truck"></i> Доставка</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="info-row">
+                            <span class="info-label">Адрес доставки:</span>
+                            <span class="info-value">@Model.ShippingAddress</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Стоимость доставки:</span>
+                            <span class="info-value">@Model.DeliveryCost.ToString("N2") BYN</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Упаковка:</span>
+                            <span class="info-value">@Model.PackagingCost.ToString("N2") BYN</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Информация о заказе -->
+                <div class="info-card">
+                    <div class="card-header">
+                        <h3><i class="bi bi-info-circle"></i> Информация</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="info-row">
+                            <span class="info-label">Номер заказа:</span>
+                            <span class="info-value">#@Model.OrderID</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Дата заказа:</span>
+                            <span class="info-value">@Model.OrderDate.ToString("dd.MM.yyyy HH:mm")</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Количество товаров:</span>
+                            <span class="info-value">@Model.OrderItems.Sum(i => i.Quantity) шт.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Товары в заказе -->
+            <div class="items-card">
+                <div class="card-header">
+                    <h3><i class="bi bi-box-seam"></i> Товары в заказе</h3>
+                </div>
+                <div class="card-body">
+                    <div class="items-table">
+                        <div class="table-header">
+                            <div class="col-product">Товар</div>
+                            <div class="col-price">Цена</div>
+                            <div class="col-quantity">Количество</div>
+                            <div class="col-total">Сумма</div>
+                        </div>
+                        <div class="table-body">
+                            @foreach (var item in Model.OrderItems)
+                            {
+                                <div class="table-row">
+                                    <div class="col-product">
+                                        <div class="product-name">@item.Product?.Name</div>
+                                    </div>
+                                    <div class="col-price">@item.Price.ToString("N2") BYN</div>
+                                    <div class="col-quantity">@item.Quantity шт.</div>
+                                    <div class="col-total">@((item.Price * item.Quantity).ToString("N2")) BYN</div>
+                                </div>
+                            }
+                        </div>
+                                                <div class="table-footer">
+                            <div class="summary-block">
+                                <div class="summary-row">
+                                    <span>Сумма товаров:</span>
+                                    <span class="summary-value">@itemsTotal.ToString("N2") BYN</span>
+                                </div>
+                                <div class="summary-row">
+                                    <span>Доставка:</span>
+                                    <span class="summary-value">@Model.DeliveryCost.ToString("N2") BYN</span>
+                                </div>
+                                <div class="summary-row">
+                                    <span>Упаковка:</span>
+                                    <span class="summary-value">@Model.PackagingCost.ToString("N2") BYN</span>
+                                </div>
+                                @if (Model.DiscountAmount > 0)
+                                {
+                                    <div class="summary-row discount">
+                                        <span>Скидка:</span>
+                                        <span class="summary-value">-@Model.DiscountAmount.ToString("N2") BYN</span>
+                                    </div>
+                                }
+                                <div class="summary-row grand-total">
+                                    <span>ИТОГО:</span>
+                                    <span class="summary-value grand">@Model.TotalAmount.ToString("N2") BYN</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Кнопка повтора заказа -->
+            @if (Model.Status != "Отменен")
+            {
+                <div class="repeat-order-card">
+                    <div class="repeat-content">
+                        <div class="repeat-icon">
+                            <i class="bi bi-arrow-repeat"></i>
+                        </div>
+                        <div class="repeat-info">
+                            <h4>Повторить заказ</h4>
+                            <p>Добавить все товары из этого заказа в корзину</p>
+                        </div>
+                        <form asp-controller="Cart" asp-action="RepeatOrder" method="post" onsubmit="return confirm('Добавить все товары из этого заказа в корзину?');">
+                            <input type="hidden" name="orderId" value="@Model.OrderID" />
+                            <button type="submit" class="btn btn-repeat">
+                                <i class="bi bi-arrow-repeat"></i> Повторить заказ
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            <div class="details-actions">
+                <a asp-action="Index" asp-route-tab="orders" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Ко всем заказам
+                </a>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-primary">
+                    <i class="bi bi-cart3"></i> Продолжить покупки
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetStatusCardClass(string status)
+    {
+        switch (status)
+        {
+            case "Принят": return "status-pending";
+            case "Сформирован": return "status-processing";
+            case "Готов к выдаче": return "status-ready";
+            case "Выполнен": return "status-completed";
+            case "Отменен": return "status-cancelled";
+            default: return "";
+        }
+    }
+
+    public string GetStatusIcon(string status)
+    {
+        switch (status)
+        {
+            case "Принят": return "bi bi-clock-history";
+            case "Сформирован": return "bi bi-box-seam";
+            case "Готов к выдаче": return "bi bi-check-circle";
+            case "Выполнен": return "bi bi-trophy";
+            case "Отменен": return "bi bi-x-circle";
+            default: return "bi bi-question-circle";
+        }
+    }
+}
+
+<style>
+    .order-details-page {
+        padding: 2rem 0;
+        background: var(--background);
+        min-height: calc(100vh - 140px);
+    }
+
+    .details-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 500;
+        margin-bottom: 1rem;
+        transition: color 0.3s;
+    }
+
+    .back-link:hover {
+        color: var(--primary-dark);
+    }
+
+        .table-footer {
+        background: var(--background);
+        border-top: 2px solid var(--border);
+        padding: 1rem 1.5rem;
+    }
+
+    .summary-block {
+        max-width: 350px;
+        margin-left: auto;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .summary-row:last-child {
+        border-bottom: none;
+    }
+
+    .summary-row.discount {
+        color: #dc2626;
+    }
+
+    .summary-row.grand-total {
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 2px solid var(--border);
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .summary-value {
+        font-weight: 500;
+    }
+
+    .summary-value.grand {
+        color: var(--primary);
+        font-size: 1.2rem;
+    }
+    .details-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .details-date {
+        color: var(--text-light);
+        margin-top: 0.5rem;
+    }
+
+    .details-content {
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    /* Карточка статуса */
+    .status-card {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.5rem 2rem;
+        border-radius: 20px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    .status-card.status-pending { background: linear-gradient(135deg, #fff3e0, #ffe0b2); }
+    .status-card.status-processing { background: linear-gradient(135deg, #e3f2fd, #bbdefb); }
+    .status-card.status-ready { background: linear-gradient(135deg, #e0f2f1, #b2dfdb); }
+    .status-card.status-completed { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); }
+    .status-card.status-cancelled { background: linear-gradient(135deg, #ffebee, #ffcdd2); }
+
+    .status-icon {
+        width: 60px;
+        height: 60px;
+        background: rgba(255,255,255,0.5);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+    }
+
+    .status-info {
+        flex: 1;
+    }
+
+    .status-label {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        opacity: 0.7;
+    }
+
+    .status-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+
+    /* Сетка */
+    .details-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .info-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .info-card .card-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .info-card .card-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .info-card .card-body {
+        padding: 1.5rem;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: var(--text-light);
+    }
+
+    .info-value {
+        font-weight: 500;
+        color: var(--text);
+    }
+
+    /* Товары */
+    .items-card {
+        background: var(--surface);
+        border-radius: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .items-card .card-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 2px solid var(--border);
+        background: var(--background);
+    }
+
+    .items-card .card-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .items-card .card-body {
+        padding: 0;
+    }
+
+    .items-table {
+        width: 100%;
+    }
+
+    .table-header {
+        display: grid;
+        grid-template-columns: 3fr 1fr 1fr 1fr;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        background: var(--background);
+        font-weight: 600;
+        border-bottom: 2px solid var(--border);
+    }
+
+    .table-row {
+        display: grid;
+        grid-template-columns: 3fr 1fr 1fr 1fr;
+        gap: 1rem;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+        align-items: center;
+    }
+
+
+    .product-name {
+        font-weight: 500;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.3rem 0;
+    }
+
+    .total-row.discount {
+        color: #dc2626;
+    }
+
+    .grand-total {
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--border);
+    }
+
+    /* Повтор заказа */
+    .repeat-order-card {
+        background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+        border-radius: 20px;
+        padding: 1.5rem 2rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .repeat-content {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .repeat-icon {
+        width: 50px;
+        height: 50px;
+        background: var(--primary);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+    }
+
+    .repeat-info {
+        flex: 1;
+    }
+
+    .repeat-info h4 {
+        margin: 0;
+        font-size: 1.1rem;
+    }
+
+    .repeat-info p {
+        margin: 0.2rem 0 0;
+        font-size: 0.85rem;
+        color: var(--primary-dark);
+    }
+
+    .btn-repeat {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-repeat:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    /* Кнопки действий */
+    .details-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        border: none;
+        cursor: pointer;
+        font-size: 0.9rem;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+        background: var(--background);
+        color: var(--text);
+        border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+    }
+
+    /* Адаптивность */
+    @@media (max-width: 768px) {
+        .details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .table-header, .table-row, .table-footer {
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            padding: 0.75rem 1rem;
+        }
+
+        .status-card {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .repeat-content {
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .repeat-icon {
+            margin: 0 auto;
+        }
+    }
+</style>

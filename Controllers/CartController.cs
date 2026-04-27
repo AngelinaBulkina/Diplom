@@ -201,5 +201,84 @@ namespace PetShop.Controllers
         {
             public string PromoCode { get; set; } = string.Empty;
         }
+        // POST: Cart/RepeatOrder
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RepeatOrder(int orderId)
+        {
+            // Проверяем авторизацию
+            if (!IsAuthenticated())
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var userId = HttpContext.Session.GetInt32("UserID") ?? 0;
+
+            // Находим заказ и проверяем, что он принадлежит текущему пользователю
+            var order = await _context.Orders
+                .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.Product)
+                .FirstOrDefaultAsync(o => o.OrderID == orderId && o.UserID == userId);
+
+            if (order == null)
+            {
+                TempData["Error"] = "Заказ не найден";
+                return RedirectToAction("Index", "Profile");
+            }
+
+            // Получаем текущую корзину
+            var cart = GetCart();
+            int addedCount = 0;
+            int notAvailableCount = 0;
+
+            // Добавляем каждый товар из заказа в корзину
+            foreach (var orderItem in order.OrderItems)
+            {
+                var product = orderItem.Product;
+                if (product == null) continue;
+
+                // Проверяем наличие на складе
+                if (product.StockQuantity < orderItem.Quantity)
+                {
+                    notAvailableCount++;
+                    continue;
+                }
+
+                var existingCartItem = cart.FirstOrDefault(item => item.ProductID == product.ProductID);
+
+                if (existingCartItem != null)
+                {
+                    // Если товар уже есть в корзине, увеличиваем количество
+                    existingCartItem.Quantity += orderItem.Quantity;
+                }
+                else
+                {
+                    // Добавляем новый товар в корзину
+                    cart.Add(new CartItem
+                    {
+                        ProductID = product.ProductID,
+                        ProductName = product.Name,
+                        Price = product.Price,
+                        Quantity = orderItem.Quantity,
+                        ImageBase64 = product.PhotoBase64
+                    });
+                }
+                addedCount++;
+            }
+
+            SaveCart(cart);
+
+            // Формируем сообщение для пользователя
+            if (notAvailableCount > 0)
+            {
+                TempData["Warning"] = $"Добавлено {addedCount} товаров. {notAvailableCount} товаров не добавлены (недостаточно на складе).";
+            }
+            else
+            {
+                TempData["Success"] = $"Заказ #{orderId} успешно повторён! {addedCount} товаров добавлено в корзину.";
+            }
+
+            return RedirectToAction("Index", "Cart");
+        }
     }
 }

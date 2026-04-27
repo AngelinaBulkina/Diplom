@@ -20,6 +20,7 @@ namespace PetShop.Controllers
         }
 
         // =================== СПИСОК ЗАКАЗОВ ===================
+        // GET: Orders/Index
         public async Task<IActionResult> Index(
             string status = "",
             string dateRange = "",
@@ -37,8 +38,18 @@ namespace PetShop.Controllers
             int? userId = HttpContext.Session.GetInt32("UserID");
             bool isAdmin = HttpContext.Session.GetString("IsAdmin") == "true";
 
+            // Проверяем авторизацию
             if (userId == null)
+            {
                 return RedirectToAction("Login", "Account");
+            }
+
+            // Только администратор имеет доступ к этой странице
+            if (!isAdmin)
+            {
+                // Перенаправляем обычного пользователя в его личный кабинет
+                return RedirectToAction("Index", "Profile");
+            }
 
             var filter = new OrderFilter
             {
@@ -56,21 +67,14 @@ namespace PetShop.Controllers
                 PageSize = pageSize
             };
 
-            if (!isAdmin)
-            {
-                filter.UserId = userId;
-            }
-
+            // Для администратора — показываем все заказы
             var viewModel = await GetFilteredOrdersAsync(filter);
             var stats = await GetOrderStatsAsync();
 
-            if (isAdmin)
-            {
-                ViewBag.Clients = await _context.Users
-                    .Where(u => u.IsAdmin == false)
-                    .Select(u => new { u.UserID, u.FullName })
-                    .ToListAsync();
-            }
+            ViewBag.Clients = await _context.Users
+                .Where(u => u.IsAdmin == false)
+                .Select(u => new { u.UserID, u.FullName })
+                .ToListAsync();
 
             ViewBag.Stats = stats;
             ViewBag.CurrentStatus = status;

@@ -10,14 +10,15 @@ var builder = WebApplication.CreateBuilder(args);
 
 
 // Настройка Kestrel для доступа по локальному IP
-builder.WebHost.ConfigureKestrel(options =>
-{
-    options.ListenAnyIP(7109);  // HTTP
-    options.ListenAnyIP(7108, listenOptions =>
-    {
-        listenOptions.UseHttps(); // HTTPS (потребуется сертификат)
-    });
-});
+//builder.WebHost.ConfigureKestrel(options =>
+//{
+//    options.ListenAnyIP(5296); // домен не дома
+//    options.ListenAnyIP(7109);  // HTTP
+//    options.ListenAnyIP(7108, listenOptions =>
+//    {
+//        listenOptions.UseHttps(); // HTTPS (потребуется сертификат)
+//    });
+//});
 builder.Services.AddSingleton(typeof(IConverter), new SynchronizedConverter(new PdfTools()));
 
 // Add services to the container.

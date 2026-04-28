@@ -93,9 +93,16 @@ namespace PetShop.Controllers
                 .Where(o => o.OrderDate >= today && o.OrderDate < tomorrow && o.Status != "Отменен")
                 .CountAsync();
 
-            var averageOrderValue = await _context.Orders
+            // Проверяем, есть ли выполненные заказы
+            var completedOrders = await _context.Orders
                 .Where(o => o.Status == "Выполнен")
-                .AverageAsync(o => o.TotalAmount);
+                .ToListAsync();
+
+            decimal averageOrderValue = 0;
+            if (completedOrders.Any())
+            {
+                averageOrderValue = completedOrders.Average(o => o.TotalAmount);
+            }
 
             return new OrderStats
             {
